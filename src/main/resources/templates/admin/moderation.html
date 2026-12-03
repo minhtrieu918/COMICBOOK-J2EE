@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Kiểm duyệt Ví, Seller & Đánh giá')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🛡️ Trung tâm Kiểm duyệt (Moderator / Admin)</h2>
+
+    <div class="subnav">
+        <a th:href="@{/admin}">Tổng quan</a>
+        <a th:href="@{/admin/sell-requests}">Duyệt tin bán</a>
+        <a th:href="@{/admin/orders}">Đơn hàng</a>
+        <a th:href="@{/admin/auctions}">Đấu giá</a>
+        <a th:href="@{/admin/moderation}" class="active">Kiểm duyệt Ví / Seller / Đánh giá</a>
+        <a th:href="@{/admin/users}" th:if="${currentUser.role.name() == 'ADMIN'}">Người dùng</a>
+        <a th:href="@{/admin/catalog}" th:if="${currentUser.role.name() == 'ADMIN'}">Danh mục</a>
+    </div>
+
+    <div class="card mb-2">
+        <h3 style="margin-top:0;">1. Yêu cầu Nạp / Rút Ví ComicBook</h3>
+        <div th:if="${#lists.isEmpty(walletRequests)}" class="text-muted">Chưa có yêu cầu ví nào.</div>
+        <table class="data-table" th:if="${!#lists.isEmpty(walletRequests)}">
+            <thead><tr><th>Người dùng</th><th>Loại</th><th>Số tiền</th><th>Chi tiết</th><th>Trạng thái</th><th>Duyệt</th></tr></thead>
+            <tbody>
+            <tr th:each="w : ${walletRequests}">
+                <td style="font-weight:700;" th:text="${w.userName}"></td>
+                <td th:text="${w.type == 'deposit' ? 'Nạp tiền' : 'Rút tiền'}"></td>
+                <td style="font-weight:800;color:var(--red);" th:text="${#numbers.formatDecimal(w.amount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                <td th:text="${w.paymentMethod} + ' ' + ${w.bankInfo != null ? w.bankInfo : ''}"></td>
+                <td><span class="badge badge-yellow" th:text="${w.status}"></span></td>
+                <td>
+                    <div class="flex-row" th:if="${w.status == 'pending'}">
+                        <form th:action="@{'/admin/moderation/wallet/' + ${w.id}}" method="post">
+                            <input type="hidden" name="approved" value="true">
+                            <button type="submit" class="btn btn-green btn-sm">Duyệt</button>
+                        </form>
+                        <form th:action="@{'/admin/moderation/wallet/' + ${w.id}}" method="post">
+                            <input type="hidden" name="approved" value="false">
+                            <button type="submit" class="btn btn-sm">Từ chối</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card mb-2">
+        <h3 style="margin-top:0;">2. Hồ sơ Đăng ký trở thành Seller</h3>
+        <div th:if="${#lists.isEmpty(sellerRegistrations)}" class="text-muted">Chưa có hồ sơ đăng ký Seller nào.</div>
+        <table class="data-table" th:if="${!#lists.isEmpty(sellerRegistrations)}">
+            <thead><tr><th>Tên Shop</th><th>Chủ Shop / SĐT</th><th>Ngân hàng / CCCD</th><th>Trạng thái</th><th>Duyệt</th></tr></thead>
+            <tbody>
+            <tr th:each="s : ${sellerRegistrations}">
+                <td style="font-weight:700;" th:text="${s.businessName}"></td>
+                <td th:text="${s.fullName} + ' • ' + ${s.phone}"></td>
+                <td th:text="${s.bankAccount} + ' | ' + ${s.verificationDocument}"></td>
+                <td><span class="badge badge-yellow" th:text="${s.status}"></span></td>
+                <td>
+                    <div class="flex-row" th:if="${s.status == 'pending'}">
+                        <form th:action="@{'/admin/moderation/seller/' + ${s.userId}}" method="post">
+                            <input type="hidden" name="approved" value="true">
+                            <button type="submit" class="btn btn-green btn-sm">Cấp quyền Seller</button>
+                        </form>
+                        <form th:action="@{'/admin/moderation/seller/' + ${s.userId}}" method="post">
+                            <input type="hidden" name="approved" value="false">
+                            <input type="hidden" name="rejectionReason" value="Hồ sơ xác minh chưa hợp lệ">
+                            <button type="submit" class="btn btn-sm">Từ chối</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">3. Kiểm duyệt Đánh giá Shop Seller</h3>
+        <div th:if="${#lists.isEmpty(feedbackList)}" class="text-muted">Chưa có đánh giá nào cần duyệt.</div>
+        <table class="data-table" th:if="${!#lists.isEmpty(feedbackList)}">
+            <thead><tr><th>Người gửi</th><th>Sao</th><th>Nội dung</th><th>Trạng thái</th><th>Duyệt</th></tr></thead>
+            <tbody>
+            <tr th:each="fb : ${feedbackList}">
+                <td th:text="${fb.userName}"></td>
+                <td th:text="${fb.rating} + '/5'"></td>
+                <td th:text="${fb.content}"></td>
+                <td><span class="badge badge-yellow" th:text="${fb.status}"></span></td>
+                <td>
+                    <div class="flex-row" th:if="${fb.status == 'pending'}">
+                        <form th:action="@{'/admin/moderation/feedback/' + ${fb.id}}" method="post">
+                            <input type="hidden" name="approved" value="true">
+                            <button type="submit" class="btn btn-green btn-sm">Duyệt</button>
+                        </form>
+                        <form th:action="@{'/admin/moderation/feedback/' + ${fb.id}}" method="post">
+                            <input type="hidden" name="approved" value="false">
+                            <button type="submit" class="btn btn-sm">Từ chối</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

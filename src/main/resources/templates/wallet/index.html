@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ví ComicBook & Giao dịch')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">💰 Ví ComicBook của bạn</h2>
+
+    <div class="stats-grid">
+        <div class="stat-card" style="background:#dff7eb;">
+            <div class="stat-label">Số dư khả dụng</div>
+            <div class="stat-value" style="color:var(--green);" th:text="${#numbers.formatDecimal(wallet.balance, 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+        </div>
+        <div class="stat-card" style="background:#fff6dc;">
+            <div class="stat-label">Đang tạm giữ (Đặt cọc đấu giá)</div>
+            <div class="stat-value" th:text="${#numbers.formatDecimal(wallet.heldBalance, 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+        </div>
+        <div class="stat-card" style="background:#e7f3ff;">
+            <div class="stat-label">Có thể rút về ngân hàng</div>
+            <div class="stat-value" style="color:var(--navy);" th:text="${#numbers.formatDecimal(wallet.withdrawableBalance, 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+        </div>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+        <div class="card">
+            <h3 style="margin-top:0;">Tạo yêu cầu Nạp / Rút tiền</h3>
+            <form th:action="@{/wallet/request}" method="post">
+                <div class="form-group">
+                    <label class="form-label">Loại giao dịch</label>
+                    <select name="type" class="form-control">
+                        <option value="deposit">Nạp tiền vào ví</option>
+                        <option value="withdraw">Rút tiền về ngân hàng</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Số tiền (VNĐ - tối thiểu 10.000đ)</label>
+                    <input type="number" name="amount" class="form-control" min="10000" step="10000" value="100000" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phương thức</label>
+                    <select name="paymentMethod" class="form-control">
+                        <option value="Chuyển khoản ngân hàng">Chuyển khoản ngân hàng (VietQR)</option>
+                        <option value="VNPay">Cổng thanh toán VNPay</option>
+                        <option value="MoMo">Ví điện tử MoMo</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Thông tin tài khoản ngân hàng / Ghi chú</label>
+                    <input type="text" name="bankInfo" class="form-control" placeholder="VD: Vietcombank - 0123456789 - NGUYEN VAN A">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Gửi yêu cầu giao dịch</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Yêu cầu nạp / rút gần đây</h3>
+            <div th:if="${#lists.isEmpty(requests)}" class="text-muted">Chưa có yêu cầu nào.</div>
+            <table class="data-table" th:if="${!#lists.isEmpty(requests)}">
+                <thead><tr><th>Loại</th><th>Số tiền</th><th>Trạng thái</th><th>Ngày</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${requests}">
+                    <td th:text="${r.type == 'deposit' ? 'Nạp tiền' : 'Rút tiền'}"></td>
+                    <td style="font-weight:800;" th:text="${#numbers.formatDecimal(r.amount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td><span class="badge badge-yellow" th:text="${r.status}"></span></td>
+                    <td th:text="${#temporals.format(r.createdAt, 'dd/MM HH:mm')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mt-2">
+        <h3 style="margin-top:0;">Lịch sử biến động số dư</h3>
+        <div th:if="${#lists.isEmpty(transactions)}" class="text-muted">Chưa có giao dịch nào.</div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(transactions)}">
+            <table class="data-table">
+                <thead><tr><th>Mã GD</th><th>Loại</th><th>Số tiền</th><th>Nội dung</th><th>Thời gian</th></tr></thead>
+                <tbody>
+                <tr th:each="tx : ${transactions}">
+                    <td><code th:text="${tx.code}"></code></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${tx.type == 'ADD'} ? 'badge-green' : (${tx.type == 'HOLD'} ? 'badge-yellow' : 'badge-red')"
+                              th:text="${tx.type}"></span>
+                    </td>
+                    <td style="font-weight:800;" th:text="${#numbers.formatDecimal(tx.amount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td th:text="${tx.note}"></td>
+                    <td th:text="${#temporals.format(tx.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

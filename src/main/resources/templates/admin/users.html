@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý người dùng & Bảo mật')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🛡️ Quản lý Người dùng &amp; Đặt lại mật khẩu (Admin)</h2>
+
+    <div class="subnav">
+        <a th:href="@{/admin}">Tổng quan</a>
+        <a th:href="@{/admin/sell-requests}">Duyệt tin bán</a>
+        <a th:href="@{/admin/orders}">Đơn hàng</a>
+        <a th:href="@{/admin/auctions}">Đấu giá</a>
+        <a th:href="@{/admin/moderation}">Kiểm duyệt</a>
+        <a th:href="@{/admin/users}" class="active">Người dùng &amp; Audit Log</a>
+        <a th:href="@{/admin/catalog}">Danh mục cấu hình</a>
+    </div>
+
+    <div class="card mb-2">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Đặt lại mật khẩu mạnh (ghi Audit Log)</th></tr></thead>
+                <tbody>
+                <tr th:each="u : ${users}">
+                    <td>
+                        <strong th:text="${u.fullName}"></strong>
+                        <div class="text-muted" style="font-size:0.82rem;" th:text="${u.email} + ' • ' + ${u.phone}"></div>
+                    </td>
+                    <td>
+                        <form th:action="@{'/admin/users/' + ${u.id} + '/role'}" method="post" class="flex-row">
+                            <select name="role" class="form-control" style="width:155px;">
+                                <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}"
+                                        th:selected="${r == u.role}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-navy btn-sm">Đổi quyền</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form th:action="@{'/admin/users/' + ${u.id} + '/reset-password'}" method="post" class="flex-row">
+                            <input type="password" name="newPassword" class="form-control" style="width:185px;"
+                                   placeholder="Mật khẩu mạnh mới..." required>
+                            <button type="submit" class="btn btn-primary btn-sm">Đặt lại MK</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Nhật ký kiểm toán (Admin Audit Logs)</h3>
+        <div th:if="${#lists.isEmpty(auditLogs)}" class="text-muted">Chưa có log nào.</div>
+        <table class="data-table" th:if="${!#lists.isEmpty(auditLogs)}">
+            <thead><tr><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th><th>Chi tiết</th><th>Thời gian</th></tr></thead>
+            <tbody>
+            <tr th:each="l : ${auditLogs}">
+                <td th:text="${l.actorEmail}"></td>
+                <td><span class="badge badge-navy" th:text="${l.action}"></span></td>
+                <td th:text="${l.targetEmail}"></td>
+                <td th:text="${l.detail}"></td>
+                <td th:text="${#temporals.format(l.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${auction.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <div class="mb-2"><a th:href="@{/auctions}" class="btn btn-sm">← Quay lại sàn đấu giá</a></div>
+
+    <div class="card grid-2" style="align-items:start;">
+        <div>
+            <div style="border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--muted);">
+                <img th:src="${auction.resolvedCoverImage}" th:alt="${auction.title}" style="width:100%;max-height:520px;object-fit:contain;display:block;"
+                     onerror="this.src='/assets/create-comics/comic-2.jpg'">
+            </div>
+        </div>
+
+        <div>
+            <span class="badge badge-red" th:text="${auction.status.label}"></span>
+            <h1 style="margin:0.5rem 0;" th:text="${auction.title}"></h1>
+            <p class="text-muted">Người bán: <strong th:text="${auction.sellerName}"></strong></p>
+
+            <div class="stats-grid">
+                <div class="stat-card" style="background:var(--cream);">
+                    <div class="stat-label">Giá hiện tại</div>
+                    <div class="stat-value" style="color:var(--red);" th:text="${#numbers.formatDecimal(auction.currentBid, 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Tiền cọc bắt buộc</div>
+                    <div class="stat-value" th:text="${#numbers.formatDecimal(auction.depositAmount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Bước giá tối thiểu</div>
+                    <div class="stat-value" th:text="${#numbers.formatDecimal(auction.bidIncrement, 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+                </div>
+                <div class="stat-card" th:if="${auction.buyNowPrice != null}">
+                    <div class="stat-label">Giá Mua Ngay</div>
+                    <div class="stat-value" style="color:var(--navy);" th:text="${#numbers.formatDecimal(auction.buyNowPrice, 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+                </div>
+            </div>
+
+            <div class="card-flat mb-2">
+                <div><strong>Bắt đầu:</strong> <span th:text="${auction.startAt != null ? #temporals.format(auction.startAt, 'dd/MM/yyyy HH:mm') : '-'}"></span></div>
+                <div><strong>Kết thúc:</strong> <span th:text="${auction.endAt != null ? #temporals.format(auction.endAt, 'dd/MM/yyyy HH:mm') : '-'}"></span></div>
+                <div th:if="${auction.highestBidderName != null}">
+                    <strong>Đang dẫn đầu:</strong> <span class="badge badge-green" th:text="${auction.highestBidderName}"></span>
+                </div>
+            </div>
+
+            <!-- Action zone -->
+            <div th:if="${currentUser == null}" class="alert alert-info">
+                Vui lòng <a th:href="@{/auth/login}" style="text-decoration:underline;font-weight:800;">đăng nhập</a> để đặt cọc và tham gia ra giá.
+            </div>
+
+            <div th:if="${currentUser != null and auction.status.name() == 'ACTIVE' and currentUser.id != auction.sellerUid}">
+                <div class="card-flat mb-2" style="background:#fffdf4;">
+                    <div>Số dư Ví ComicBook khả dụng: <strong style="color:var(--green);" th:text="${#numbers.formatDecimal(wallet.balance, 0, 'POINT', 0, 'COMMA')} + 'đ'"></strong></div>
+                    <div th:if="${myDeposit == null or myDeposit.status != 'holding'}" class="mt-1">
+                        <p class="text-muted" style="font-size:0.86rem;margin:0.3rem 0 0.7rem;">
+                            Bạn cần đặt cọc qua ví (tiền chuyển từ Số dư khả dụng sang Số dư tạm giữ và được hoàn tự động nếu không thắng).
+                        </p>
+                        <form th:action="@{'/auctions/' + ${auction.id} + '/deposit'}" method="post">
+                            <button type="submit" class="btn btn-yellow btn-block">🔒 Đặt cọc [[${#numbers.formatDecimal(auction.depositAmount, 0, 'POINT', 0, 'COMMA')}]]đ để mở quyền đấu giá</button>
+                        </form>
+                    </div>
+
+                    <div th:if="${myDeposit != null and myDeposit.status == 'holding'}" class="mt-1">
+                        <div class="badge badge-green mb-2">✓ Bạn đã đặt cọc thành công!</div>
+                        <form th:action="@{'/auctions/' + ${auction.id} + '/bid'}" method="post" class="flex-row">
+                            <input type="number" name="amount" class="form-control" style="flex:1;"
+                                   th:value="${auction.minimumNextBid}" th:min="${auction.minimumNextBid}" step="1000" required>
+                            <button type="submit" class="btn btn-primary">🔨 Đặt giá</button>
+                        </form>
+                        <form th:if="${auction.buyNowPrice != null}" th:action="@{'/auctions/' + ${auction.id} + '/buy-now'}" method="post" class="mt-1">
+                            <button type="submit" class="btn btn-navy btn-block">⚡ Mua ngay với [[${#numbers.formatDecimal(auction.buyNowPrice, 0, 'POINT', 0, 'COMMA')}]]đ</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thanh toán nếu là người thắng -->
+            <div th:if="${currentUser != null and auction.status.name() == 'SUCCESSFUL' and currentUser.id == auction.winnerUid}" class="card-flat mb-2" style="background:#dff7eb;">
+                <h3 style="margin-top:0;">🎉 Chúc mừng! Bạn đã thắng phiên đấu giá này!</h3>
+                <form th:action="@{'/auctions/' + ${auction.id} + '/pay'}" method="post">
+                    <div class="form-group">
+                        <label class="form-label">Địa chỉ giao hàng</label>
+                        <input type="text" name="shippingAddress" class="form-control" placeholder="Nhập địa chỉ nhận truyện..." required>
+                    </div>
+                    <button type="submit" class="btn btn-green btn-block">💳 Thanh toán ngay (đã khấu trừ tiền cọc)</button>
+                </form>
+            </div>
+
+            <!-- Dừng phiên cho Seller / Staff -->
+            <form th:if="${currentUser != null and (auction.status.name() == 'ACTIVE' or auction.status.name() == 'UPCOMING') and (currentUser.id == auction.sellerUid or currentUser.role.staff)}"
+                  th:action="@{'/auctions/' + ${auction.id} + '/cancel'}" method="post" class="mt-1">
+                <button type="submit" class="btn btn-dark btn-sm">Dừng phiên đấu giá &amp; hoàn cọc</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mt-2">
+        <h3 style="margin-top:0;">Lịch sử đặt giá (<span th:text="${#lists.size(bids)}">0</span> lượt)</h3>
+        <div th:if="${#lists.isEmpty(bids)}" class="text-muted">Chưa có lượt đặt giá nào. Hãy là người đầu tiên!</div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(bids)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Người đặt giá</th>
+                    <th>Mức giá</th>
+                    <th>Thời gian</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="b : ${bids}">
+                    <td style="font-weight:700;" th:text="${b.bidderName}"></td>
+                    <td style="font-weight:900;color:var(--red);" th:text="${#numbers.formatDecimal(b.amount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td th:text="${#temporals.format(b.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

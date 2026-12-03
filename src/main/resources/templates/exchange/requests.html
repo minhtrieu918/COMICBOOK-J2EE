@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Yêu cầu trao đổi của tôi')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <div class="section-header">
+        <h2 class="section-title">🤝 Quản lý đề nghị trao đổi</h2>
+        <a th:href="@{/exchange}" class="btn btn-sm">← Danh sách bài trao đổi</a>
+    </div>
+
+    <div class="card">
+        <div th:if="${#lists.isEmpty(requests)}" class="text-muted">Chưa có đề nghị trao đổi nào.</div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(requests)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Bài đăng</th>
+                    <th>Người đề nghị</th>
+                    <th>Truyện đề nghị đổi</th>
+                    <th>Trạng thái</th>
+                    <th>Phản hồi</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${requests}">
+                    <td><a th:href="@{'/exchange/' + ${r.postId}}" style="font-weight:700;" th:text="${r.postTitle}"></a></td>
+                    <td th:text="${r.requesterName} + ' → ' + ${r.recipientName}"></td>
+                    <td>
+                        <div style="font-weight:700;" th:text="${r.offeredComic}"></div>
+                        <div class="text-muted" style="font-size:0.82rem;" th:text="${r.message}"></div>
+                    </td>
+                    <td><span class="badge badge-yellow" th:text="${r.status}"></span></td>
+                    <td>
+                        <div class="flex-row" th:if="${r.status == 'pending' and currentUser.id == r.recipientUid}">
+                            <form th:action="@{'/exchange/requests/' + ${r.id} + '/respond'}" method="post">
+                                <input type="hidden" name="accepted" value="true">
+                                <button type="submit" class="btn btn-green btn-sm">Chấp nhận</button>
+                            </form>
+                            <form th:action="@{'/exchange/requests/' + ${r.id} + '/respond'}" method="post">
+                                <input type="hidden" name="accepted" value="false">
+                                <button type="submit" class="btn btn-sm">Từ chối</button>
+                            </form>
+                        </div>
+                        <span th:if="${r.status != 'pending' or currentUser.id != r.recipientUid}" class="text-muted">-</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Seller Hub - Đấu giá')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🏪 Seller Hub — Tạo &amp; Quản lý Đấu giá</h2>
+
+    <div class="subnav">
+        <a th:href="@{/seller}">Tổng quan &amp; Doanh thu</a>
+        <a th:href="@{/seller/listings}">Kho truyện</a>
+        <a th:href="@{/seller/sell-requests/new}">+ Đăng bán truyện mới</a>
+        <a th:href="@{/seller/orders}">Đơn hàng của shop</a>
+        <a th:href="@{/seller/auctions}" class="active">Đấu giá</a>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+        <div class="card">
+            <h3 style="margin-top:0;">Gửi yêu cầu tạo phiên đấu giá</h3>
+            <p class="text-muted" style="font-size:0.86rem;">
+                Bước giá: <strong th:text="${config.bidIncrementPercent} + '%'"></strong> •
+                Tiền cọc: <strong th:text="${config.depositPercent} + '%'"></strong> giá khởi điểm •
+                Mua ngay tối đa: <strong th:text="${config.buyNowMultiplier} + 'x'"></strong>
+            </p>
+            <form th:action="@{/seller/auctions/request}" method="post">
+                <div class="form-group">
+                    <label class="form-label">Chọn truyện trong kho *</label>
+                    <select name="comicId" class="form-control" required>
+                        <option th:each="c : ${eligibleComics}" th:value="${c.id}"
+                                th:text="${c.title} + ' (' + ${#numbers.formatDecimal(c.price, 0, 'POINT', 0, 'COMMA')} + 'đ)'"></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Thời lượng đấu giá (1 - 7 ngày)</label>
+                    <input type="number" name="durationDays" class="form-control" min="1" max="7" value="3" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Giá Mua Ngay (tùy chọn, VNĐ)</label>
+                    <input type="number" name="buyNowPrice" class="form-control" step="1000" placeholder="Để trống nếu không đặt giá mua ngay">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" th:disabled="${#lists.isEmpty(eligibleComics)}">Gửi yêu cầu đấu giá</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Yêu cầu đấu giá đã gửi</h3>
+            <div th:if="${#lists.isEmpty(auctionRequests)}" class="text-muted">Chưa có yêu cầu nào.</div>
+            <table class="data-table" th:if="${!#lists.isEmpty(auctionRequests)}">
+                <thead><tr><th>Truyện</th><th>Giá khởi điểm</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${auctionRequests}">
+                    <td style="font-weight:700;" th:text="${r.title}"></td>
+                    <td th:text="${#numbers.formatDecimal(r.startingBid, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td><span class="badge badge-yellow" th:text="${r.status}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mt-2">
+        <h3 style="margin-top:0;">Các phiên đấu giá của Shop</h3>
+        <div th:if="${#lists.isEmpty(auctions)}" class="text-muted">Chưa có phiên đấu giá nào.</div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(auctions)}">
+            <table class="data-table">
+                <thead><tr><th>Phiên đấu giá</th><th>Giá hiện tại</th><th>Lượt đặt</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead>
+                <tbody>
+                <tr th:each="a : ${auctions}">
+                    <td style="font-weight:700;" th:text="${a.title}"></td>
+                    <td style="color:var(--red);font-weight:800;" th:text="${#numbers.formatDecimal(a.currentBid, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td th:text="${a.bidCount}"></td>
+                    <td><span class="badge badge-sky" th:text="${a.status.label}"></span></td>
+                    <td><a th:href="@{'/auctions/' + ${a.id}}" class="btn btn-sm">Xem phiên</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

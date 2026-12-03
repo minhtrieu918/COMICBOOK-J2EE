@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Truyện đã lưu')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <div class="section-header">
+        <h2 class="section-title">❤️ Danh sách truyện yêu thích đã lưu</h2>
+        <a th:href="@{/comics}" class="btn btn-sm">Tiếp tục mua sắm</a>
+    </div>
+
+    <div th:if="${#lists.isEmpty(comics)}" class="card" style="text-align:center;padding:2.5rem;">
+        <p class="text-muted">Bạn chưa lưu truyện nào vào danh sách yêu thích.</p>
+        <a th:href="@{/comics}" class="btn btn-primary">Khám phá ngay</a>
+    </div>
+
+    <div class="grid-4" th:if="${!#lists.isEmpty(comics)}">
+        <div class="comic-card" th:each="comic : ${comics}">
+            <a th:href="@{'/comics/' + ${comic.id}}" class="comic-thumb-wrap">
+                <img class="comic-thumb" th:src="${comic.resolvedImage}" th:alt="${comic.title}">
+            </a>
+            <div class="comic-body">
+                <a th:href="@{'/comics/' + ${comic.id}}" class="comic-title" th:text="${comic.title}"></a>
+                <div class="price-row">
+                    <span class="price" th:text="${#numbers.formatDecimal(comic.price, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+                </div>
+                <a th:href="@{'/comics/' + ${comic.id}}" class="btn btn-sm btn-primary btn-block mt-1">Xem chi tiết</a>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

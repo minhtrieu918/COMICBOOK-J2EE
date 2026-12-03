@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${comic.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="mb-2">
+        <a th:href="@{/comics}" class="btn btn-sm">← Quay lại danh mục</a>
+    </div>
+
+    <div class="card grid-2" style="align-items:start;">
+        <div>
+            <div style="border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--muted);max-height:540px;">
+                <img th:src="${comic.resolvedImage}" th:alt="${comic.title}" style="width:100%;height:100%;object-fit:contain;max-height:540px;display:block;"
+                     onerror="this.src='/assets/create-comics/comic-1.jpg'">
+            </div>
+        </div>
+
+        <div>
+            <div class="flex-row mb-2">
+                <span class="badge badge-sky" th:text="${comic.conditionName}"></span>
+                <span class="badge badge-muted" th:text="${comic.edition}"></span>
+                <span class="badge badge-green" th:if="${comic.stock > 0}" th:text="'Còn ' + ${comic.stock} + ' cuốn'"></span>
+                <span class="badge badge-red" th:if="${comic.stock <= 0}">Hết hàng</span>
+            </div>
+
+            <h1 style="margin:0 0 0.5rem;font-size:1.75rem;" th:text="${comic.title}"></h1>
+            <p class="text-muted" style="margin-top:0;">
+                Tác giả: <strong th:text="${comic.author}"></strong> • NXB: <strong th:text="${comic.publisher}"></strong>
+            </p>
+
+            <div class="price-row mb-2">
+                <span class="price" style="font-size:1.8rem;" th:text="${#numbers.formatDecimal(comic.price, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+                <span class="price-old" style="font-size:1rem;" th:if="${comic.originalPrice != null}"
+                      th:text="${#numbers.formatDecimal(comic.originalPrice, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+            </div>
+
+            <div class="card-flat mb-2" style="background:var(--cream);">
+                <div><strong>Thể loại:</strong> <span th:text="${comic.genre}"></span></div>
+                <div th:if="${comic.publicationYear != null}"><strong>Năm xuất bản:</strong> <span th:text="${comic.publicationYear}"></span></div>
+                <div th:if="${comic.pageCount != null}"><strong>Số trang:</strong> <span th:text="${comic.pageCount}"></span> trang</div>
+            </div>
+
+            <form th:action="@{/cart/add}" method="post" class="flex-row mb-2">
+                <input type="hidden" name="comicId" th:value="${comic.id}">
+                <input type="number" name="quantity" value="1" min="1" th:max="${comic.stock > 0 ? comic.stock : 1}"
+                       class="form-control" style="width:90px;">
+                <button type="submit" class="btn btn-primary" style="flex:1;" th:disabled="${comic.stock <= 0}">
+                    🛒 Thêm vào giỏ hàng
+                </button>
+            </form>
+
+            <div class="flex-row mb-2" th:if="${currentUser != null}">
+                <form th:action="@{'/comics/' + ${comic.id} + '/save'}" method="post">
+                    <button type="submit" class="btn btn-yellow btn-sm"
+                            th:text="${saved} ? '❤️ Đã lưu yêu thích' : '🤍 Lưu yêu thích'"></button>
+                </form>
+                <form th:if="${comic.sellerUid != null and !comic.sellerUid.isEmpty() and currentUser.id != comic.sellerUid}"
+                      th:action="@{/chat/start}" method="post">
+                    <input type="hidden" name="partnerUid" th:value="${comic.sellerUid}">
+                    <input type="hidden" name="title" th:value="'Hỏi về truyện: ' + ${comic.title}">
+                    <button type="submit" class="btn btn-navy btn-sm">💬 Nhắn tin người bán</button>
+                </form>
+            </div>
+
+            <!-- Thông tin Seller -->
+            <div class="card-flat" th:if="${seller != null}">
+                <div class="flex-row" style="justify-content:space-between;">
+                    <div>
+                        <div style="font-weight:800;" th:text="${seller.displayName}">Shop</div>
+                        <div class="text-muted" style="font-size:0.85rem;">
+                            ⭐ <span th:text="${seller.rating}">4.8</span> (<span th:text="${seller.feedbackCount}">0</span> đánh giá) •
+                            <span th:text="${seller.followerCount}">0</span> người theo dõi
+                        </div>
+                    </div>
+                    <a th:href="@{'/sellers/' + ${seller.userId}}" class="btn btn-sm">Xem Shop →</a>
+                </div>
+            </div>
+
+            <div class="mt-2">
+                <h3>Mô tả truyện</h3>
+                <p style="white-space:pre-line;" th:text="${comic.description != null and !comic.description.isEmpty() ? comic.description : 'Chưa có mô tả chi tiết cho đầu truyện này.'}"></p>
+            </div>
+        </div>
+    </div>
+
+    <section class="mt-2" th:if="${!#lists.isEmpty(relatedComics)}">
+        <div class="section-header">
+            <h2 class="section-title">Truyện có thể bạn thích</h2>
+        </div>
+        <div class="grid-4">
+            <div class="comic-card" th:each="item : ${relatedComics}">
+                <a th:href="@{'/comics/' + ${item.id}}" class="comic-thumb-wrap">
+                    <img class="comic-thumb" th:src="${item.resolvedImage}" th:alt="${item.title}"
+                         onerror="this.src='/assets/create-comics/comic-1.jpg'">
+                </a>
+                <div class="comic-body">
+                    <a th:href="@{'/comics/' + ${item.id}}" class="comic-title" th:text="${item.title}"></a>
+                    <div class="price-row">
+                        <span class="price" th:text="${#numbers.formatDecimal(item.price, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

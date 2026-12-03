@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Lịch sử đấu giá của tôi')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div class="section-header">
+        <h2 class="section-title">📜 Lịch sử đặt giá &amp; tiền cọc đấu giá</h2>
+        <a th:href="@{/auctions}" class="btn btn-sm">← Quay lại sàn đấu giá</a>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+        <div class="card">
+            <h3 style="margin-top:0;">Lượt ra giá của tôi</h3>
+            <div th:if="${#lists.isEmpty(bids)}" class="text-muted">Bạn chưa đặt giá phiên nào.</div>
+            <table class="data-table" th:if="${!#lists.isEmpty(bids)}">
+                <thead><tr><th>Phiên</th><th>Giá đặt</th><th>Thời điểm</th></tr></thead>
+                <tbody>
+                <tr th:each="b : ${bids}">
+                    <td><a th:href="@{'/auctions/' + ${b.auctionId}}" style="font-weight:700;" th:text="${b.auctionTitle}"></a></td>
+                    <td style="color:var(--red);font-weight:800;" th:text="${#numbers.formatDecimal(b.amount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td th:text="${#temporals.format(b.createdAt, 'dd/MM HH:mm')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Khoản cọc đã đặt</h3>
+            <div th:if="${#lists.isEmpty(deposits)}" class="text-muted">Chưa có khoản đặt cọc nào.</div>
+            <table class="data-table" th:if="${!#lists.isEmpty(deposits)}">
+                <thead><tr><th>Phiên</th><th>Tiền cọc</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${deposits}">
+                    <td><a th:href="@{'/auctions/' + ${d.auctionId}}" th:text="${d.auctionId.substring(0, 8)}"></a></td>
+                    <td style="font-weight:800;" th:text="${#numbers.formatDecimal(d.amount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td><span class="badge badge-sky" th:text="${d.status}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

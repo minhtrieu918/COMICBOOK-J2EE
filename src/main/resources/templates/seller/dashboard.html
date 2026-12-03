@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Seller Hub - Tổng quan')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🏪 Seller Hub — Quản lý cửa hàng</h2>
+
+    <div class="subnav">
+        <a th:href="@{/seller}" class="active">Tổng quan &amp; Doanh thu</a>
+        <a th:href="@{/seller/listings}">Kho truyện (<span th:text="${#lists.size(listings)}"></span>)</a>
+        <a th:href="@{/seller/sell-requests/new}">+ Đăng bán truyện mới</a>
+        <a th:href="@{/seller/orders}">Đơn hàng của shop (<span th:text="${#lists.size(orders)}"></span>)</a>
+        <a th:href="@{/seller/auctions}">Đấu giá (<span th:text="${#lists.size(auctions)}"></span>)</a>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card" style="background:#dff7eb;">
+            <div class="stat-label">Doanh thu gộp (Đã giao)</div>
+            <div class="stat-value" th:text="${#numbers.formatDecimal(revenue['gross'], 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+        </div>
+        <div class="stat-card" style="background:#ffe0e6;">
+            <div class="stat-label">Phí sàn (15%)</div>
+            <div class="stat-value" style="color:var(--red);" th:text="${#numbers.formatDecimal(revenue['fee'], 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+        </div>
+        <div class="stat-card" style="background:#e7f3ff;">
+            <div class="stat-label">Thực nhận của Seller</div>
+            <div class="stat-value" style="color:var(--navy);" th:text="${#numbers.formatDecimal(revenue['net'], 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Đơn đã giao</div>
+            <div class="stat-value" th:text="${revenue['deliveredCount']}">0</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Đơn hàng mới nhất của Shop</h3>
+        <div th:if="${#lists.isEmpty(orders)}" class="text-muted">Chưa có đơn hàng nào.</div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(orders)}">
+            <table class="data-table">
+                <thead><tr><th>Mã đơn</th><th>Truyện</th><th>Khách hàng</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                <tr th:each="o : ${orders}">
+                    <td><strong th:text="'#' + ${o.shortId}"></strong></td>
+                    <td th:text="${o.comicTitle}"></td>
+                    <td th:text="${o.buyerName}"></td>
+                    <td style="font-weight:800;color:var(--red);" th:text="${#numbers.formatDecimal(o.totalPrice, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td><span class="badge badge-yellow" th:text="${o.status.label}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

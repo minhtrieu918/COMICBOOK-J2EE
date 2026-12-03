@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản trị hệ thống - Admin Hub')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🛡️ Trung tâm Quản trị &amp; Kiểm duyệt</h2>
+
+    <div class="subnav">
+        <a th:href="@{/admin}" class="active">Tổng quan</a>
+        <a th:href="@{/admin/sell-requests}">Duyệt tin bán (<span th:text="${metrics['pendingSellRequests']}"></span>)</a>
+        <a th:href="@{/admin/orders}">Đơn hàng (<span th:text="${metrics['orders']}"></span>)</a>
+        <a th:href="@{/admin/auctions}">Đấu giá (<span th:text="${metrics['pendingAuctionRequests']}"></span> chờ)</a>
+        <a th:href="@{/admin/moderation}">Kiểm duyệt Ví / Seller / Đánh giá</a>
+        <a th:href="@{/admin/users}" th:if="${currentUser.role.name() == 'ADMIN'}">Người dùng &amp; Audit Log</a>
+        <a th:href="@{/admin/catalog}" th:if="${currentUser.role.name() == 'ADMIN'}">Danh mục cấu hình</a>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Người dùng</div><div class="stat-value" th:text="${metrics['users']}">0</div></div>
+        <div class="stat-card"><div class="stat-label">Truyện đang bán</div><div class="stat-value" th:text="${metrics['activeComics']}">0</div></div>
+        <div class="stat-card" style="background:#fff6dc;"><div class="stat-label">Tin bán chờ duyệt</div><div class="stat-value" th:text="${metrics['pendingSellRequests']}">0</div></div>
+        <div class="stat-card" style="background:#ffe0e6;"><div class="stat-label">Đấu giá đang mở</div><div class="stat-value" th:text="${metrics['activeAuctions']}">0</div></div>
+        <div class="stat-card" style="background:#e7f3ff;"><div class="stat-label">Yêu cầu ví chờ duyệt</div><div class="stat-value" th:text="${metrics['pendingWalletRequests']}">0</div></div>
+        <div class="stat-card" style="background:#dff7eb;"><div class="stat-label">Hồ sơ Seller chờ duyệt</div><div class="stat-value" th:text="${metrics['pendingSellerRegs']}">0</div></div>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+        <div class="card">
+            <h3 style="margin-top:0;">Đơn hàng gần đây</h3>
+            <div th:if="${#lists.isEmpty(recentOrders)}" class="text-muted">Chưa có đơn hàng nào.</div>
+            <table class="data-table" th:if="${!#lists.isEmpty(recentOrders)}">
+                <thead><tr><th>Mã</th><th>Truyện</th><th>Phân loại</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                <tr th:each="o : ${recentOrders}">
+                    <td><strong th:text="'#' + ${o.shortId}"></strong></td>
+                    <td th:text="${o.comicTitle}"></td>
+                    <td><span class="badge badge-sky" th:text="${o.classification}"></span></td>
+                    <td><span class="badge badge-yellow" th:text="${o.status.label}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Nhật ký kiểm toán Admin (Audit Log)</h3>
+            <div th:if="${#lists.isEmpty(auditLogs)}" class="text-muted">Chưa có thao tác quản trị nào được ghi nhận.</div>
+            <table class="data-table" th:if="${!#lists.isEmpty(auditLogs)}">
+                <thead><tr><th>Hành động</th><th>Chi tiết</th><th>Thời gian</th></tr></thead>
+                <tbody>
+                <tr th:each="log : ${auditLogs}">
+                    <td><span class="badge badge-navy" th:text="${log.action}"></span></td>
+                    <td th:text="${log.detail}"></td>
+                    <td th:text="${#temporals.format(log.createdAt, 'dd/MM HH:mm')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

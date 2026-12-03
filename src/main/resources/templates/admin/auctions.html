@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý đấu giá')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🛡️ Quản lý &amp; Duyệt Đấu giá</h2>
+
+    <div class="subnav">
+        <a th:href="@{/admin}">Tổng quan</a>
+        <a th:href="@{/admin/sell-requests}">Duyệt tin bán</a>
+        <a th:href="@{/admin/orders}">Đơn hàng</a>
+        <a th:href="@{/admin/auctions}" class="active">Đấu giá</a>
+        <a th:href="@{/admin/moderation}">Kiểm duyệt Ví / Seller / Đánh giá</a>
+        <a th:href="@{/admin/users}" th:if="${currentUser.role.name() == 'ADMIN'}">Người dùng</a>
+        <a th:href="@{/admin/catalog}" th:if="${currentUser.role.name() == 'ADMIN'}">Danh mục</a>
+    </div>
+
+    <div class="card mb-2">
+        <h3 style="margin-top:0;">Cấu hình tham số sàn đấu giá</h3>
+        <form th:action="@{/admin/auctions/config}" method="post" class="flex-row">
+            <div><label class="form-label">Bước giá (%)</label><input type="number" name="bidIncrementPercent" th:value="${config.bidIncrementPercent}" class="form-control" style="width:120px;"></div>
+            <div><label class="form-label">Tiền cọc (%)</label><input type="number" name="depositPercent" th:value="${config.depositPercent}" class="form-control" style="width:120px;"></div>
+            <div><label class="form-label">Trần Mua ngay (x)</label><input type="number" name="buyNowMultiplier" th:value="${config.buyNowMultiplier}" class="form-control" style="width:120px;"></div>
+            <div><label class="form-label">Hạn thanh toán (ngày)</label><input type="number" name="paymentDays" th:value="${config.paymentDays}" class="form-control" style="width:120px;"></div>
+            <div style="align-self:end;"><button type="submit" class="btn btn-navy">Lưu cấu hình</button></div>
+        </form>
+    </div>
+
+    <div class="card mb-2">
+        <h3 style="margin-top:0;">Yêu cầu mở phiên đấu giá từ Seller</h3>
+        <div th:if="${#lists.isEmpty(auctionRequests)}" class="text-muted">Không có yêu cầu mở phiên nào.</div>
+        <table class="data-table" th:if="${!#lists.isEmpty(auctionRequests)}">
+            <thead><tr><th>Truyện</th><th>Seller</th><th>Giá khởi điểm / Cọc</th><th>Trạng thái</th><th>Kiểm duyệt</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${auctionRequests}">
+                <td style="font-weight:700;" th:text="${r.title}"></td>
+                <td th:text="${r.sellerName}"></td>
+                <td th:text="${#numbers.formatDecimal(r.startingBid, 0, 'POINT', 0, 'COMMA')} + 'đ / Cọc ' + ${#numbers.formatDecimal(r.depositAmount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                <td><span class="badge badge-yellow" th:text="${r.status}"></span></td>
+                <td>
+                    <div class="flex-row" th:if="${r.status == 'pending'}">
+                        <form th:action="@{'/admin/auctions/requests/' + ${r.id} + '/review'}" method="post">
+                            <input type="hidden" name="approved" value="true">
+                            <button type="submit" class="btn btn-green btn-sm">Duyệt &amp; Mở phiên</button>
+                        </form>
+                        <form th:action="@{'/admin/auctions/requests/' + ${r.id} + '/review'}" method="post" class="flex-row">
+                            <input type="hidden" name="approved" value="false">
+                            <input type="text" name="rejectionReason" placeholder="Lý do từ chối" class="form-control" style="width:160px;padding:0.3rem 0.5rem;">
+                            <button type="submit" class="btn btn-sm">Từ chối</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Danh sách phiên đấu giá hiện có</h3>
+        <table class="data-table">
+            <thead><tr><th>Phiên</th><th>Giá hiện tại</th><th>Lượt đặt</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${auctions}">
+                <td><a th:href="@{'/auctions/' + ${a.id}}" style="font-weight:700;" th:text="${a.title}"></a></td>
+                <td style="color:var(--red);font-weight:800;" th:text="${#numbers.formatDecimal(a.currentBid, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                <td th:text="${a.bidCount}"></td>
+                <td><span class="badge badge-sky" th:text="${a.status.label}"></span></td>
+                <td><a th:href="@{'/auctions/' + ${a.id}}" class="btn btn-sm">Chi tiết</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

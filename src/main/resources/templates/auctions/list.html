@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sàn đấu giá truyện tranh')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="section-header">
+        <h2 class="section-title">🔨 Sàn đấu giá truyện hiếm &amp; sưu tầm</h2>
+        <div class="flex-row">
+            <a th:if="${currentUser != null}" th:href="@{/auctions/history}" class="btn btn-sm btn-yellow">Lịch sử đấu giá của tôi</a>
+        </div>
+    </div>
+
+    <div class="subnav">
+        <a th:href="@{/auctions(status='ALL')}" th:classappend="${selectedStatus == 'ALL'} ? 'active'">Tất cả</a>
+        <a th:href="@{/auctions(status='ACTIVE')}" th:classappend="${selectedStatus == 'ACTIVE'} ? 'active'">Đang diễn ra</a>
+        <a th:href="@{/auctions(status='UPCOMING')}" th:classappend="${selectedStatus == 'UPCOMING'} ? 'active'">Sắp diễn ra</a>
+        <a th:href="@{/auctions(status='SUCCESSFUL')}" th:classappend="${selectedStatus == 'SUCCESSFUL'} ? 'active'">Chờ thanh toán</a>
+        <a th:href="@{/auctions(status='COMPLETED')}" th:classappend="${selectedStatus == 'COMPLETED'} ? 'active'">Đã hoàn tất</a>
+    </div>
+
+    <div class="grid-4">
+        <div class="comic-card" th:each="a : ${auctions}">
+            <a th:href="@{'/auctions/' + ${a.id}}" class="comic-thumb-wrap">
+                <img class="comic-thumb" th:src="${a.resolvedCoverImage}" th:alt="${a.title}"
+                     onerror="this.src='/assets/create-comics/comic-2.jpg'">
+                <div class="thumb-badges">
+                    <span class="badge"
+                          th:classappend="${a.status.name() == 'ACTIVE'} ? 'badge-red' : (${a.status.name() == 'UPCOMING'} ? 'badge-sky' : 'badge-green')"
+                          th:text="${a.status.label}"></span>
+                </div>
+            </a>
+            <div class="comic-body">
+                <a th:href="@{'/auctions/' + ${a.id}}" class="comic-title" th:text="${a.title}"></a>
+                <div class="comic-meta">Người bán: <span th:text="${a.sellerName}"></span></div>
+                <div class="comic-meta">Cọc: <strong th:text="${#numbers.formatDecimal(a.depositAmount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></strong> • <span th:text="${a.bidCount} + ' lượt'"></span></div>
+                <div class="price-row">
+                    <span class="price" th:text="${#numbers.formatDecimal(a.currentBid, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+                </div>
+                <div class="comic-meta" th:if="${a.endAt != null}" th:text="'Kết thúc: ' + ${#temporals.format(a.endAt, 'dd/MM HH:mm')}"></div>
+                <a th:href="@{'/auctions/' + ${a.id}}" class="btn btn-primary btn-sm btn-block mt-1">Xem &amp; Đặt giá</a>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

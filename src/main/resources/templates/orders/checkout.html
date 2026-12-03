@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Thanh toán đơn hàng')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">💳 Xác nhận đặt mua &amp; Thanh toán</h2>
+
+    <div class="grid-2" style="align-items:start;">
+        <div class="card">
+            <h3 style="margin-top:0;">Thông tin giao hàng</h3>
+            <form th:action="@{/checkout}" method="post">
+                <div class="form-group">
+                    <label class="form-label">Số điện thoại nhận hàng</label>
+                    <input type="text" name="buyerPhone" class="form-control" th:value="${currentUser.phone}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Địa chỉ giao hàng chi tiết</label>
+                    <textarea name="shippingAddress" rows="3" class="form-control" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phương thức thanh toán</label>
+                    <select name="paymentMethod" class="form-control">
+                        <option value="Ví ComicBook">Ví ComicBook (Số dư hiện có: [[${#numbers.formatDecimal(wallet.balance, 0, 'POINT', 0, 'COMMA')}]]đ)</option>
+                        <option value="Thanh toán khi nhận hàng (COD)">Thanh toán khi nhận hàng (COD)</option>
+                        <option value="Chuyển khoản ngân hàng">Chuyển khoản ngân hàng</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Xác nhận đặt hàng</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Tóm tắt sản phẩm</h3>
+            <div th:each="item : ${items}" style="display:flex;justify-content:space-between;padding:0.6rem 0;border-bottom:1px solid #eadfeb;">
+                <div>
+                    <strong th:text="${item.title}"></strong>
+                    <div class="text-muted" style="font-size:0.82rem;" th:text="'SL: ' + ${item.quantity}"></div>
+                </div>
+                <strong th:text="${#numbers.formatDecimal(item.subtotal, 0, 'POINT', 0, 'COMMA')} + 'đ'"></strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:1rem;font-size:1.25rem;font-weight:900;">
+                <span>Tổng cộng:</span>
+                <span style="color:var(--red);" th:text="${#numbers.formatDecimal(totalAmount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+            </div>
+            <p class="text-muted mt-1" style="font-size:0.84rem;">
+                * Hệ thống sử dụng JPA Transaction (Pessimistic Lock) để trừ tồn kho và tạo đơn nguyên tử, đảm bảo không vượt quá tồn kho.
+            </p>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

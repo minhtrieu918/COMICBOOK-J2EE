@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng bài trao đổi truyện')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <div class="card" style="max-width:720px;margin:0 auto;">
+        <h2 style="margin-top:0;">Đăng bài trao đổi truyện mới</h2>
+        <form th:action="@{/exchange/new}" method="post">
+            <div class="form-group">
+                <label class="form-label">Tiêu đề bài đăng *</label>
+                <input type="text" name="title" class="form-control" placeholder="VD: Đổi One Piece tập 100 lấy Conan tập 103" required>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Truyện bạn đang có *</label>
+                    <input type="text" name="offeredComic" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Truyện bạn muốn tìm đổi</label>
+                    <input type="text" name="wantedComic" class="form-control">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Tác giả</label>
+                    <input type="text" name="comicAuthor" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tình trạng truyện</label>
+                    <input type="text" name="conditionName" class="form-control" value="Như mới">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Thông tin liên hệ (SĐT / Khu vực)</label>
+                <input type="text" name="contactDetails" class="form-control" th:value="${currentUser.phone}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mô tả chi tiết</label>
+                <textarea name="content" rows="4" class="form-control" placeholder="Mô tả tình trạng bìa, trang, phụ kiện kèm theo..."></textarea>
+            </div>
+            <div class="flex-row">
+                <button type="submit" class="btn btn-primary">Đăng bài trao đổi</button>
+                <a th:href="@{/exchange}" class="btn">Hủy</a>
+            </div>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

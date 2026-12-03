@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Kho truyện tranh Manga Mart')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="hero">
+        <div>
+            <span class="badge badge-yellow">COMICBOOK • MANGA MART J2EE</span>
+            <h1>Sàn Mua Bán, Đấu Giá &amp; Trao Đổi Truyện Tranh</h1>
+            <p>Khám phá hơn 100+ đầu truyện sưu tầm chính hãng, tham gia đấu giá minh bạch bằng Ví ComicBook và kết nối trực tiếp với cộng đồng yêu Manga.</p>
+            <div class="flex-row mt-2">
+                <a th:href="@{/auctions}" class="btn btn-yellow">Xem Đấu Giá Trực Tiếp</a>
+                <a th:href="@{/exchange}" class="btn" style="background:rgba(255,255,255,0.15);color:#fff;border-color:#fff;">Cộng đồng Trao Đổi</a>
+            </div>
+        </div>
+        <div style="text-align:right;">
+            <div style="font-size:2.4rem;font-weight:900;color:var(--yellow);" th:text="${#lists.size(comics)} + ' cuốn'">116 cuốn</div>
+            <div style="opacity:0.9;">Đang mở bán trên sàn</div>
+        </div>
+    </section>
+
+    <!-- Đấu giá nổi bật -->
+    <section th:if="${!#lists.isEmpty(featuredAuctions)}" class="mb-2">
+        <div class="section-header">
+            <h2 class="section-title">🔥 Phiên đấu giá đang diễn ra</h2>
+            <a th:href="@{/auctions}" class="btn btn-sm btn-navy">Xem tất cả phiên đấu giá →</a>
+        </div>
+        <div class="grid-4">
+            <div class="comic-card" th:each="a : ${featuredAuctions}">
+                <a th:href="@{'/auctions/' + ${a.id}}" class="comic-thumb-wrap">
+                    <img class="comic-thumb" th:src="${a.resolvedCoverImage}" th:alt="${a.title}"
+                         onerror="this.src='/assets/create-comics/comic-2.jpg'">
+                    <div class="thumb-badges">
+                        <span class="badge badge-red">ĐANG ĐẤU GIÁ</span>
+                        <span class="badge badge-yellow" th:text="${a.bidCount} + ' lượt'">0 lượt</span>
+                    </div>
+                </a>
+                <div class="comic-body">
+                    <a th:href="@{'/auctions/' + ${a.id}}" class="comic-title" th:text="${a.title}"></a>
+                    <div class="comic-meta">Giá hiện tại:</div>
+                    <div class="price-row">
+                        <span class="price" th:text="${#numbers.formatDecimal(a.currentBid, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+                    </div>
+                    <a th:href="@{'/auctions/' + ${a.id}}" class="btn btn-primary btn-sm btn-block mt-1">Tham gia đấu giá</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bộ lọc tìm kiếm -->
+    <div class="section-header">
+        <h2 class="section-title">📚 Danh mục truyện tranh</h2>
+        <a th:if="${currentUser != null}" th:href="@{/saved}" class="btn btn-sm">❤️ Truyện đã lưu</a>
+    </div>
+
+    <form th:action="@{/comics}" method="get" class="filter-bar">
+        <input type="text" name="q" class="form-control" th:value="${q}" placeholder="Tìm tên truyện, tác giả, NXB...">
+        <select name="genre" class="form-control">
+            <option value="">-- Tất cả thể loại --</option>
+            <option th:each="g : ${genres}" th:value="${g.name}" th:text="${g.name}"
+                    th:selected="${g.name == selectedGenre}"></option>
+        </select>
+        <select name="condition" class="form-control">
+            <option value="">-- Tình trạng --</option>
+            <option th:each="c : ${conditions}" th:value="${c.name}" th:text="${c.name}"
+                    th:selected="${c.name == selectedCondition}"></option>
+        </select>
+        <select name="sort" class="form-control">
+            <option value="newest" th:selected="${selectedSort == 'newest'}">Mới nhất</option>
+            <option value="price_asc" th:selected="${selectedSort == 'price_asc'}">Giá tăng dần</option>
+            <option value="price_desc" th:selected="${selectedSort == 'price_desc'}">Giá giảm dần</option>
+            <option value="title" th:selected="${selectedSort == 'title'}">Tên A-Z</option>
+            <option value="stock" th:selected="${selectedSort == 'stock'}">Tồn kho nhiều</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Lọc truyện</button>
+        <a th:href="@{/comics}" class="btn">Đặt lại</a>
+    </form>
+
+    <div th:if="${#lists.isEmpty(comics)}" class="card" style="text-align:center;padding:3rem;">
+        <h3>Không tìm thấy truyện phù hợp</h3>
+        <p class="text-muted">Hãy thử đổi từ khóa hoặc xóa bộ lọc để xem toàn bộ kho truyện.</p>
+    </div>
+
+    <div class="grid-4" th:if="${!#lists.isEmpty(comics)}">
+        <div class="comic-card" th:each="comic : ${comics}">
+            <a th:href="@{'/comics/' + ${comic.id}}" class="comic-thumb-wrap">
+                <img class="comic-thumb" th:src="${comic.resolvedImage}" th:alt="${comic.title}"
+                     onerror="this.src='/assets/create-comics/comic-1.jpg'">
+                <div class="thumb-badges">
+                    <span class="badge badge-yellow" th:if="${comic.new}">MỚI</span>
+                    <span class="badge badge-red" th:if="${comic.sale}">SALE</span>
+                    <span class="badge badge-sky" th:text="${comic.conditionName}">Tốt</span>
+                </div>
+            </a>
+            <div class="comic-body">
+                <a th:href="@{'/comics/' + ${comic.id}}" class="comic-title" th:text="${comic.title}"></a>
+                <div class="comic-meta" th:text="${comic.author} + ' • ' + ${comic.genre}"></div>
+                <div class="comic-meta">Kho còn: <strong th:text="${comic.stock}"></strong> cuốn</div>
+                <div class="price-row">
+                    <span class="price" th:text="${#numbers.formatDecimal(comic.price, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+                    <span class="price-old" th:if="${comic.originalPrice != null}"
+                          th:text="${#numbers.formatDecimal(comic.originalPrice, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+                </div>
+                <div class="flex-row mt-1">
+                    <a th:href="@{'/comics/' + ${comic.id}}" class="btn btn-sm" style="flex:1;">Chi tiết</a>
+                    <form th:action="@{/cart/add}" method="post" style="flex:1;">
+                        <input type="hidden" name="comicId" th:value="${comic.id}">
+                        <input type="hidden" name="redirectTo" value="/comics">
+                        <button type="submit" class="btn btn-primary btn-sm btn-block" th:disabled="${comic.stock <= 0}">+ Giỏ</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

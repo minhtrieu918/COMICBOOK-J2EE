@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Phòng trò chuyện')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <div class="mb-2"><a th:href="@{/chat}" class="btn btn-sm">← Tất cả hội thoại</a></div>
+
+    <div class="card">
+        <h3 style="margin-top:0;" th:text="${activeRoom.getPartnerName(currentUser.id)} + ' • ' + ${activeRoom.title}"></h3>
+
+        <div class="chat-box" id="chatBox">
+            <div th:if="${#lists.isEmpty(messages)}" class="text-muted" style="text-align:center;margin:auto;">
+                Hãy gửi lời chào đầu tiên!
+            </div>
+            <div th:each="m : ${messages}" class="msg-bubble"
+                 th:classappend="${m.senderId == currentUser.id} ? 'msg-mine' : 'msg-other'">
+                <div style="font-size:0.75rem;font-weight:800;opacity:0.85;" th:text="${m.senderName}"></div>
+                <div th:text="${m.content}"></div>
+                <div style="font-size:0.7rem;opacity:0.75;text-align:right;margin-top:0.2rem;"
+                     th:text="${#temporals.format(m.createdAt, 'HH:mm dd/MM')}"></div>
+            </div>
+        </div>
+
+        <form th:action="@{'/chat/' + ${activeRoom.id} + '/send'}" method="post" class="flex-row mt-2">
+            <input type="text" name="content" class="form-control" style="flex:1;" placeholder="Nhập tin nhắn..." required autofocus>
+            <button type="submit" class="btn btn-primary">Gửi tin nhắn</button>
+        </form>
+    </div>
+</main>
+<script>const box = document.getElementById('chatBox'); if(box) box.scrollTop = box.scrollHeight;</script>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

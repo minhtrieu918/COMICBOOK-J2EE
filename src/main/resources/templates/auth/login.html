@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div class="auth-box card">
+        <h2 style="margin-top:0;">Đăng nhập ComicBook</h2>
+        <p class="text-muted">Sử dụng email hoặc số điện thoại để đăng nhập hệ thống J2EE.</p>
+
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div th:if="${param.error}" class="alert alert-error">Email/SĐT hoặc mật khẩu không chính xác.</div>
+        <div th:if="${param.logout}" class="alert alert-info">Bạn đã đăng xuất thành công.</div>
+
+        <form th:action="@{/auth/login}" method="post">
+            <div class="form-group">
+                <label class="form-label">Email hoặc Số điện thoại</label>
+                <input type="text" name="email" class="form-control" placeholder="buyer@comicbook.vn" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mật khẩu</label>
+                <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
+        </form>
+
+        <div class="flex-row mt-2" style="justify-content:space-between;">
+            <a th:href="@{/auth/forgot-password}" style="color:var(--navy);font-weight:700;">Quên mật khẩu?</a>
+            <a th:href="@{/auth/register}" style="color:var(--red);font-weight:700;">Chưa có tài khoản? Đăng ký</a>
+        </div>
+
+        <hr style="margin:1.25rem 0;border:none;border-top:1.5px dashed #d5c8dc;">
+        <div style="font-size:0.84rem;background:var(--cream);padding:0.8rem;border-radius:10px;border:1.5px solid var(--ink);">
+            <strong>Tài khoản demo chấm bài J2EE:</strong>
+            <ul style="margin:0.4rem 0 0;padding-left:1.2rem;">
+                <li><strong>Admin:</strong> <code>admin@comicbook.vn</code> / <code>Admin@123</code></li>
+                <li><strong>Moderator:</strong> <code>mod@comicbook.vn</code> / <code>Mod@1234</code></li>
+                <li><strong>Seller:</strong> <code>seller@comicbook.vn</code> / <code>Seller@123</code></li>
+                <li><strong>Customer:</strong> <code>buyer@comicbook.vn</code> / <code>Buyer@123</code> (Ví 5.000.000đ)</li>
+            </ul>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

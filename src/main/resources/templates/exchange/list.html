@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Trao đổi truyện tranh')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <div class="section-header">
+        <h2 class="section-title">🔄 Cộng đồng trao đổi truyện tranh</h2>
+        <div class="flex-row">
+            <a th:if="${currentUser != null}" th:href="@{/exchange/requests}" class="btn btn-sm btn-yellow">Yêu cầu trao đổi của tôi</a>
+            <a th:href="@{/exchange/new}" class="btn btn-sm btn-primary">+ Đăng bài trao đổi</a>
+        </div>
+    </div>
+
+    <div class="grid-3">
+        <div class="card" th:each="p : ${posts}">
+            <div class="flex-row" style="justify-content:space-between;">
+                <span class="badge" th:classappend="${p.status == 'active'} ? 'badge-green' : 'badge-muted'"
+                      th:text="${p.status == 'active' ? 'Đang mở đổi' : 'Đã hoàn tất'}"></span>
+                <span class="text-muted" style="font-size:0.8rem;" th:text="${#temporals.format(p.createdAt, 'dd/MM/yyyy')}"></span>
+            </div>
+            <h3 style="margin:0.6rem 0;"><a th:href="@{'/exchange/' + ${p.id}}" th:text="${p.title}"></a></h3>
+            <p style="margin:0.25rem 0;"><strong>Truyện đang có:</strong> <span th:text="${p.offeredComic}"></span></p>
+            <p style="margin:0.25rem 0;" th:if="${p.wantedComic != null and !p.wantedComic.isEmpty()}">
+                <strong>Muốn đổi lấy:</strong> <span th:text="${p.wantedComic}"></span>
+            </p>
+            <p class="text-muted" style="font-size:0.85rem;">Người đăng: <strong th:text="${p.userName}"></strong> • Tình trạng: <span th:text="${p.conditionName}"></span></p>
+            <a th:href="@{'/exchange/' + ${p.id}}" class="btn btn-navy btn-sm btn-block mt-1">Xem chi tiết &amp; Đề nghị đổi</a>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

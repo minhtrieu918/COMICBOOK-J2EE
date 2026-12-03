@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${seller.displayName})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="card mb-2" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <div>
+            <span class="badge badge-yellow">SELLER SHOP</span>
+            <h1 style="margin:0.4rem 0;" th:text="${seller.displayName}"></h1>
+            <p class="text-muted" style="margin:0;" th:text="${seller.bio}"></p>
+            <div class="flex-row mt-1">
+                <span class="badge badge-green">⭐ <span th:text="${seller.rating}"></span> (<span th:text="${seller.feedbackCount}"></span> đánh giá)</span>
+                <span class="badge badge-sky"><span th:text="${seller.followerCount}"></span> người theo dõi</span>
+                <span class="badge badge-muted">Đã bán: <span th:text="${seller.soldCount}"></span></span>
+            </div>
+        </div>
+        <div class="flex-row" th:if="${currentUser != null and currentUser.id != seller.userId}">
+            <form th:action="@{'/sellers/' + ${seller.userId} + '/follow'}" method="post">
+                <button type="submit" class="btn btn-yellow" th:text="${following} ? '✓ Đang theo dõi' : '+ Theo dõi Shop'"></button>
+            </form>
+            <form th:action="@{/chat/start}" method="post">
+                <input type="hidden" name="partnerUid" th:value="${seller.userId}">
+                <input type="hidden" name="title" th:value="'Liên hệ Shop ' + ${seller.displayName}">
+                <button type="submit" class="btn btn-navy">💬 Nhắn tin</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="section-header"><h2 class="section-title">📚 Truyện đang bán của Shop</h2></div>
+    <div class="grid-4 mb-2">
+        <div class="comic-card" th:each="comic : ${comics}">
+            <a th:href="@{'/comics/' + ${comic.id}}" class="comic-thumb-wrap">
+                <img class="comic-thumb" th:src="${comic.resolvedImage}" th:alt="${comic.title}">
+            </a>
+            <div class="comic-body">
+                <a th:href="@{'/comics/' + ${comic.id}}" class="comic-title" th:text="${comic.title}"></a>
+                <div class="price-row">
+                    <span class="price" th:text="${#numbers.formatDecimal(comic.price, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-2 mt-2" style="align-items:start;">
+        <div class="card">
+            <h3 style="margin-top:0;">Đánh giá đã kiểm duyệt</h3>
+            <div th:if="${#lists.isEmpty(feedbackList)}" class="text-muted">Shop chưa có đánh giá nào.</div>
+            <div th:each="fb : ${feedbackList}" style="padding:0.75rem 0;border-bottom:1px solid #eadfeb;">
+                <div><strong th:text="${fb.userName}"></strong> — <span style="color:#d99a00;" th:text="'⭐ ' + ${fb.rating} + '/5'"></span></div>
+                <div th:text="${fb.content}"></div>
+            </div>
+        </div>
+
+        <div class="card" th:if="${currentUser != null and currentUser.id != seller.userId}">
+            <h3 style="margin-top:0;">Gửi đánh giá / Phản hồi Shop</h3>
+            <form th:action="@{'/sellers/' + ${seller.userId} + '/feedback'}" method="post">
+                <div class="form-group">
+                    <label class="form-label">Số sao (1 - 5)</label>
+                    <select name="rating" class="form-control">
+                        <option value="5">5 sao - Xuất sắc</option>
+                        <option value="4">4 sao - Tốt</option>
+                        <option value="3">3 sao - Bình thường</option>
+                        <option value="2">2 sao - Chưa hài lòng</option>
+                        <option value="1">1 sao - Tệ</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nội dung đánh giá</label>
+                    <textarea name="content" rows="3" class="form-control" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Gửi đánh giá (chờ duyệt)</button>
+            </form>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

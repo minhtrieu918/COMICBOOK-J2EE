@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hồ sơ cá nhân')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">👤 Hồ sơ cá nhân</h2>
+
+    <div class="grid-2" style="align-items:start;">
+        <div class="card">
+            <h3 style="margin-top:0;">Thông tin tài khoản</h3>
+            <p><strong>Email:</strong> <span th:text="${user.email}"></span></p>
+            <p><strong>Vai trò:</strong> <span class="badge badge-navy" th:text="${user.role.label}"></span></p>
+
+            <form th:action="@{/profile/update}" method="post" class="mt-2">
+                <div class="form-group">
+                    <label class="form-label">Họ và tên</label>
+                    <input type="text" name="fullName" class="form-control" th:value="${user.fullName}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Số điện thoại</label>
+                    <input type="text" name="phone" class="form-control" th:value="${user.phone}">
+                </div>
+                <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Trạng thái Người bán (Seller)</h3>
+            <div th:if="${user.role.name() == 'SELLER' or user.role.name() == 'ADMIN'}">
+                <p class="alert alert-success">Tài khoản của bạn đã có quyền Người bán!</p>
+                <a th:href="@{/seller}" class="btn btn-yellow">Mở Seller Hub →</a>
+            </div>
+            <div th:if="${user.role.name() != 'SELLER' and user.role.name() != 'ADMIN'}">
+                <div th:if="${sellerRequest != null}" class="alert alert-info">
+                    Hồ sơ đăng ký Seller của bạn hiện có trạng thái: <strong th:text="${sellerRequest.status}"></strong>
+                    <div th:if="${sellerRequest.rejectionReason != null}" th:text="'Lý do: ' + ${sellerRequest.rejectionReason}"></div>
+                </div>
+                <p class="text-muted">Đăng ký trở thành Seller để đăng bán truyện tranh và mở phiên đấu giá trên ComicBook.</p>
+                <a th:href="@{/profile/seller-register}" class="btn btn-navy">Đăng ký làm Seller ngay</a>
+            </div>
+
+            <hr style="margin:1.25rem 0;">
+            <div class="flex-row">
+                <a th:href="@{/saved}" class="btn btn-sm">❤️ Truyện đã lưu</a>
+                <a th:href="@{/orders}" class="btn btn-sm">📦 Đơn hàng</a>
+                <a th:href="@{/auctions/history}" class="btn btn-sm">🔨 Lịch sử đấu giá</a>
+                <a th:href="@{/wallet}" class="btn btn-sm">💰 Ví ComicBook</a>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

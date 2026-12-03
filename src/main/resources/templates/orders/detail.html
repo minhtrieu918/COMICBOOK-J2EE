@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết đơn hàng')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div class="mb-2"><a th:href="@{/orders}" class="btn btn-sm">← Danh sách đơn hàng</a></div>
+
+    <div class="card">
+        <div class="flex-row" style="justify-content:space-between;">
+            <h2 style="margin:0;" th:text="'Đơn hàng #' + ${order.shortId}"></h2>
+            <span class="badge badge-yellow" style="font-size:0.9rem;" th:text="${order.status.label}"></span>
+        </div>
+
+        <div class="stats-grid mt-2">
+            <div class="stat-card" th:style="${order.status.ordinal() >= 0 and order.status.name() != 'CANCELLED'} ? 'background:#dff7eb;' : ''">
+                <div class="stat-label">Bước 1</div>
+                <div style="font-weight:800;">Chờ xác nhận</div>
+            </div>
+            <div class="stat-card" th:style="${order.status.ordinal() >= 1 and order.status.name() != 'CANCELLED'} ? 'background:#dff7eb;' : ''">
+                <div class="stat-label">Bước 2</div>
+                <div style="font-weight:800;">Đã xác nhận</div>
+            </div>
+            <div class="stat-card" th:style="${order.status.ordinal() >= 2 and order.status.name() != 'CANCELLED'} ? 'background:#dff7eb;' : ''">
+                <div class="stat-label">Bước 3</div>
+                <div style="font-weight:800;">Đang giao hàng</div>
+            </div>
+            <div class="stat-card" th:style="${order.status.name() == 'DELIVERED'} ? 'background:#dff7eb;' : ''">
+                <div class="stat-label">Bước 4</div>
+                <div style="font-weight:800;">Đã giao thành công</div>
+            </div>
+        </div>
+
+        <div class="grid-2 mt-2">
+            <div class="card-flat">
+                <h4 style="margin-top:0;">Thông tin sản phẩm</h4>
+                <p><strong>Truyện:</strong> <span th:text="${order.comicTitle}"></span></p>
+                <p><strong>Số lượng:</strong> <span th:text="${order.quantity}"></span></p>
+                <p><strong>Tổng tiền:</strong> <span class="price" th:text="${#numbers.formatDecimal(order.totalPrice, 0, 'POINT', 0, 'COMMA')} + 'đ'"></span></p>
+                <p><strong>Phân loại đơn:</strong> <span class="badge badge-sky" th:text="${order.classification}"></span></p>
+            </div>
+            <div class="card-flat">
+                <h4 style="margin-top:0;">Thông tin giao nhận</h4>
+                <p><strong>Người nhận:</strong> <span th:text="${order.buyerName}"></span></p>
+                <p><strong>SĐT:</strong> <span th:text="${order.buyerPhone}"></span></p>
+                <p><strong>Địa chỉ:</strong> <span th:text="${order.shippingAddress}"></span></p>
+                <p><strong>Thanh toán:</strong> <span th:text="${order.paymentMethod}"></span></p>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

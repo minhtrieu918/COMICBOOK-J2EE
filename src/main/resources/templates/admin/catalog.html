@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cấu hình danh mục truyện')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🛡️ Quản lý Danh mục Cấu hình (Soft Delete)</h2>
+
+    <div class="subnav">
+        <a th:href="@{/admin}">Tổng quan</a>
+        <a th:href="@{/admin/sell-requests}">Duyệt tin bán</a>
+        <a th:href="@{/admin/orders}">Đơn hàng</a>
+        <a th:href="@{/admin/auctions}">Đấu giá</a>
+        <a th:href="@{/admin/moderation}">Kiểm duyệt</a>
+        <a th:href="@{/admin/users}">Người dùng</a>
+        <a th:href="@{/admin/catalog}" class="active">Danh mục cấu hình</a>
+    </div>
+
+    <div class="flex-row mb-2">
+        <a th:each="cat : ${categories}" th:href="@{/admin/catalog(category=${cat.name()})}"
+           class="btn btn-sm" th:classappend="${cat == selectedCategory} ? 'btn-primary'"
+           th:text="${cat.label}"></a>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+        <div class="card">
+            <h3 style="margin-top:0;">Thêm mới: <span th:text="${selectedCategory.label}"></span></h3>
+            <form th:action="@{/admin/catalog/create}" method="post">
+                <input type="hidden" name="category" th:value="${selectedCategory.name()}">
+                <div class="form-group">
+                    <label class="form-label">Tên mục *</label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Mô tả</label>
+                    <textarea name="description" rows="3" class="form-control"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Thêm danh mục</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Danh sách hiện có (<span th:text="${#lists.size(options)}"></span>)</h3>
+            <table class="data-table">
+                <thead><tr><th>Tên</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                <tr th:each="opt : ${options}">
+                    <td>
+                        <strong th:text="${opt.name}"></strong>
+                        <div class="text-muted" style="font-size:0.8rem;" th:text="${opt.description}"></div>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="${opt.deleted} ? 'badge-red' : 'badge-green'"
+                              th:text="${opt.deleted ? 'Đã ẩn (Soft Delete)' : 'Đang hiển thị'}"></span>
+                    </td>
+                    <td>
+                        <form th:action="@{'/admin/catalog/' + ${opt.id} + '/toggle-delete'}" method="post">
+                            <input type="hidden" name="category" th:value="${selectedCategory.name()}">
+                            <button type="submit" class="btn btn-sm" th:text="${opt.deleted ? 'Khôi phục' : 'Ẩn'}"></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

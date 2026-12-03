@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Seller Hub - Kho truyện')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🏪 Seller Hub — Kho truyện &amp; Yêu cầu đăng bán</h2>
+
+    <div class="subnav">
+        <a th:href="@{/seller}">Tổng quan &amp; Doanh thu</a>
+        <a th:href="@{/seller/listings}" class="active">Kho truyện</a>
+        <a th:href="@{/seller/sell-requests/new}">+ Đăng bán truyện mới</a>
+        <a th:href="@{/seller/orders}">Đơn hàng của shop</a>
+        <a th:href="@{/seller/auctions}">Đấu giá</a>
+    </div>
+
+    <div class="card mb-2">
+        <div class="flex-row" style="justify-content:space-between;">
+            <h3 style="margin-top:0;">Truyện trong kho của Shop</h3>
+            <a th:href="@{/seller/sell-requests/new}" class="btn btn-primary btn-sm">+ Gửi yêu cầu bán truyện mới</a>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Truyện</th><th>Giá bán (VNĐ)</th><th>Tồn kho</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${listings}">
+                    <td>
+                        <strong th:text="${c.title}"></strong>
+                        <div class="text-muted" style="font-size:0.8rem;" th:text="${c.genre} + ' • ' + ${c.conditionName}"></div>
+                    </td>
+                    <td colspan="4">
+                        <form th:action="@{'/seller/listings/' + ${c.id} + '/update'}" method="post" class="flex-row">
+                            <input type="number" name="price" th:value="${c.price}" min="1000" step="1000" class="form-control" style="width:130px;">
+                            <input type="number" name="stock" th:value="${c.stock}" min="0" class="form-control" style="width:80px;">
+                            <select name="status" class="form-control" style="width:140px;">
+                                <option value="active" th:selected="${c.status == 'active'}">Đang bán</option>
+                                <option value="hidden" th:selected="${c.status == 'hidden'}">Tạm ẩn</option>
+                                <option value="unavailable" th:selected="${c.status == 'unavailable'}">Ngừng bán</option>
+                            </select>
+                            <button type="submit" class="btn btn-navy btn-sm">Lưu</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Lịch sử yêu cầu đăng bán (Sell Requests)</h3>
+        <div th:if="${#lists.isEmpty(sellRequests)}" class="text-muted">Bạn chưa gửi yêu cầu đăng bán nào.</div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(sellRequests)}">
+            <table class="data-table">
+                <thead><tr><th>Tên truyện</th><th>Giá đề xuất</th><th>SL</th><th>Trạng thái</th><th>Ngày gửi</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${sellRequests}">
+                    <td style="font-weight:700;" th:text="${r.title}"></td>
+                    <td th:text="${#numbers.formatDecimal(r.price, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td th:text="${r.stock}"></td>
+                    <td><span class="badge badge-yellow" th:text="${r.status}"></span></td>
+                    <td th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

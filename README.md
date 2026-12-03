@@ -1,115 +1,100 @@
-# ComicBook - Mua bán truyện tranh
+# ComicBook J2EE — Sàn Mua Bán, Đấu Giá & Trao Đổi Truyện Tranh
 
-Đồ án Flutter kết nối Firebase Authentication và Cloud Firestore.
+Dự án Web Application Java **J2EE / Spring Boot 3** được chuyển đổi toàn diện từ ứng dụng ComicBook/ComZone (Flutter + Firebase) sang kiến trúc phân tầng chuẩn Java Enterprise: **Spring Boot 3.4 + Thymeleaf + Spring Data JPA (Hibernate) + Spring Security 6 + MySQL / H2**.
 
-## Chức năng đã có
+## Công nghệ sử dụng
 
-- Đăng ký bằng họ tên, email, số điện thoại và mật khẩu mạnh: tối thiểu
-  8 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.
-- Đăng nhập bằng email/mật khẩu Firebase Authentication.
-- Quên mật khẩu bằng email hoặc số điện thoại:
-  - Email nhận liên kết đặt lại mật khẩu an toàn do Firebase gửi.
-  - Số điện thoại đã liên kết nhận OTP SMS, có màn hình nhập mã, thời hạn
-    120 giây và nút gửi lại mã sau khi hết thời gian.
-- Giao diện Manga Mart responsive được chuyển từ bản thiết kế React/Figma.
-- Danh mục truyện, lọc thể loại, sắp xếp, tồn kho và giỏ hàng nhiều sản phẩm.
-- Chi tiết truyện, thêm vào giỏ và thanh toán theo flow người mua.
-- Danh sách/chi tiết đơn hàng và tiến trình trạng thái cho người mua.
-- Danh sách/chi tiết đấu giá, đặt giá bằng Firestore transaction và lịch sử
-  đấu giá của người dùng.
-- Bài đăng trao đổi và form tạo bài mới.
-- Hồ sơ cá nhân, thông báo, ví, lịch sử giao dịch và chat theo tài khoản.
-- Thanh toán và lưu từng đơn mua vào Cloud Firestore.
-- Gửi yêu cầu đăng ký bán truyện với trạng thái mặc định `Chờ duyệt`.
-- Lịch sử mua truyện và lịch sử yêu cầu bán.
-- Khu vực admin gồm dashboard, lọc/duyệt tin, đấu giá và danh sách người dùng.
-- Mã quản trị nằm riêng tại `lib/admin/admin_hub_page.dart`, gồm màn quản lý
-  đơn đặt mua và cập nhật trạng thái giao hàng theo thời gian thực.
-- Seller Hub dùng dữ liệu Firestore thật cho dashboard, kho truyện, đơn hàng
-  và doanh thu; seller có thể sửa giá/tồn kho, tạm ẩn truyện và cập nhật trạng
-  thái đơn thuộc về mình.
-- Source ComZone React/NestJS đã được ánh xạ sang Flutter + Firestore, gồm
-  actor Moderator, đặt cọc đấu giá qua ví, hồ sơ/follow/feedback Seller, yêu cầu
-  trao đổi, chat realtime và danh mục truyện do Admin cấu hình.
-- Khi đặt mua truyện Firestore, transaction tạo đơn đồng thời trừ tồn kho.
-  Mỗi đơn lưu `sellerUid` để rules chỉ cho đúng seller đọc và xử lý.
-- Lịch sử khách hàng truy vấn theo `userId` và sắp xếp tại ứng dụng để không
-  phụ thuộc composite index chưa được triển khai.
+- **Ngôn ngữ & Runtime:** Java 21 (JDK 21 LTS)
+- **Framework:** Spring Boot 3.4.3 (Spring Web MVC, Spring Data JPA, Spring Security 6, Bean Validation, Scheduling)
+- **Giao diện (View):** Thymeleaf + Spring Security Extras + CSS Manga Mart Responsive (tái sử dụng toàn bộ 142+ ảnh bìa truyện từ dataset ComZone)
+- **Cơ sở dữ liệu:**
+  - **Mặc định (Zero-config Demo):** H2 Embedded (`./data/comicbook_db`, có sẵn H2 Console tại `/h2-console`)
+  - **MySQL 8 (Profile `mysql`):** Kết nối MySQL qua `application-mysql.yml` + script khởi tạo tại `src/main/resources/db/mysql_init.sql`
+- **Build tool:** Apache Maven (`pom.xml`)
 
-## Cấu trúc Firestore
+## Các phân hệ chức năng đã triển khai (11 Module)
 
-Các collection chính:
+1. **Xác thực & Phân quyền (Spring Security 6 + BCrypt):**
+   - Đăng ký tài khoản với mật khẩu mạnh (≥ 8 ký tự, chữ hoa, chữ thường, số, ký tự đặc biệt), tự động tạo Ví ComicBook.
+   - Đăng nhập bằng Email hoặc Số điện thoại.
+   - Quên mật khẩu qua mã OTP 6 số có thời hạn 120 giây.
+   - 4 vai trò phân quyền: `CUSTOMER`, `SELLER`, `MODERATOR`, `ADMIN`.
+2. **Danh mục truyện & Yêu thích (`CatalogController`):**
+   - Tự động nạp 116 đầu truyện thật từ `comzone_public_seed.json`, lọc theo từ khóa, thể loại, tình trạng, sắp xếp theo giá/tên/tồn kho.
+   - Chi tiết truyện, lưu danh sách yêu thích (`saved_comics`).
+3. **Giỏ hàng & Thanh toán (`CartOrderController`, `OrderService`):**
+   - Giỏ hàng đa sản phẩm lưu theo `HttpSession`.
+   - Thanh toán bằng **Ví ComicBook**, COD hoặc Chuyển khoản; sử dụng `@Transactional` + `PESSIMISTIC_WRITE` lock trừ tồn kho nguyên tử.
+   - Phân loại đơn tự động (`Hiếm`, `Bán chạy`, `Bình thường`, `Đấu giá`) và theo dõi tiến trình 4 bước trạng thái đơn hàng.
+4. **Đấu giá truyện tranh (`AuctionController`, `AuctionService`):**
+   - Đặt cọc qua Ví ComicBook (chuyển từ số dư khả dụng sang số dư tạm giữ `heldBalance`).
+   - Ra giá có kiểm tra bước giá, Mua ngay (`buyNowPrice`), thông báo khi bị vượt giá (`AUCTION_OUTBID`).
+   - Người thắng thanh toán khấu trừ tiền cọc, tự động tạo đơn hàng và cộng tiền cho Seller.
+   - Cron `@Scheduled` mỗi 60 giây tự động mở phiên `UPCOMING`, kết thúc phiên hết giờ, hoàn cọc người thua hoặc tịch thu cọc nếu quá hạn thanh toán.
+5. **Trao đổi truyện tranh (`ExchangeController`):**
+   - Đăng bài trao đổi, gửi đề nghị trao đổi, chủ bài đăng chấp nhận/từ chối.
+6. **Ví điện tử & Lịch sử giao dịch (`WalletService`):**
+   - Quản lý 3 loại số dư (`balance`, `heldBalance`, `withdrawableBalance`), gửi yêu cầu nạp/rút và xem lịch sử biến động số dư.
+7. **Chat 1-1 (`ChatService`):**
+   - Khởi tạo hội thoại trực tiếp từ trang chi tiết truyện hoặc trang Shop Seller, gửi/nhận tin nhắn.
+8. **Thông báo (`NotificationService`):**
+   - Badge số thông báo chưa đọc trên thanh điều hướng, đánh dấu đã đọc từng mục hoặc toàn bộ.
+9. **Hồ sơ cá nhân & Trang Shop Seller (`WalletChatProfileController`):**
+   - Cập nhật hồ sơ, nộp hồ sơ đăng ký mở Shop Seller, xem trang shop công khai, theo dõi (`follow`) và gửi đánh giá (`seller_feedback`).
+10. **Seller Hub (`/seller/**`):**
+    - Dashboard doanh thu các đơn `Đã giao` (tự động tính phí sàn **15%** và thực nhận).
+    - Quản lý kho truyện (sửa giá, tồn kho, ẩn/hiện), gửi yêu cầu bán truyện mới (`Chờ duyệt`), cập nhật trạng thái đơn hàng của shop, tạo yêu cầu mở phiên đấu giá.
+11. **Admin & Moderator Hub (`/admin/**`):**
+    - Dashboard thống kê KPI & Audit Log.
+    - Duyệt yêu cầu bán truyện (atomically tạo `Comic` mới), duyệt yêu cầu mở phiên đấu giá & chỉnh cấu hình đấu giá, duyệt nạp/rút ví, duyệt đăng ký Seller, duyệt đánh giá shop.
+    - Quản lý toàn bộ đơn hàng, quản lý người dùng (đổi quyền, đặt lại mật khẩu mạnh có ghi `admin_audit_logs`), quản lý danh mục cấu hình (Thể loại, Tình trạng, Phiên bản, Phụ kiện — hỗ trợ soft delete).
 
-`users`, `seller_profiles`, `comics`, `orders`, `sell_requests`, `auctions`,
-`auction_bids`, `auction_deposits`, `exchange_posts`, `exchange_requests`,
-`notifications`, `wallets`, `wallet_requests`, `wallet_transactions`, `chats`,
-`saved_comics`, `seller_feedback`, `follows`, `comic_genres`,
-`comic_conditions`, `comic_editions`, `comic_merchandises`.
+## Tài khoản Demo (tự động tạo khi khởi chạy)
 
-Tin nhắn nằm tại subcollection `chats/{chatId}/messages`.
+| Vai trò | Email | Mật khẩu | Ghi chú |
+| --- | --- | --- | --- |
+| **Admin** | `admin@comicbook.vn` | `Admin@123` | Toàn quyền hệ thống, cấu hình & Audit Log |
+| **Moderator** | `mod@comicbook.vn` | `Mod@1234` | Duyệt tin, đấu giá, ví, đánh giá |
+| **Seller** | `seller@comicbook.vn` | `Seller@123` | Chủ Shop Manga Sài Gòn, có sẵn kho truyện |
+| **Customer** | `buyer@comicbook.vn` | `Buyer@123` | Ví có sẵn **5.000.000đ** để test mua & đấu giá |
 
-Chi tiết ánh xạ backend gốc sang Firebase nằm tại
-[`docs/comzone_firebase_schema.md`](docs/comzone_firebase_schema.md).
+## Hướng dẫn chạy dự án
 
-Các liên kết chính của backend:
+### Cách 1: Chạy nhanh với H2 Database (không cần cài MySQL)
 
-- `sell_requests.userId` là UID người gửi bán.
-- Khi admin duyệt, document `comics/{requestId}` được tạo atomically và lưu
-  `sellerUid`, `sourceRequestId`, `price`, `stock`, `status`.
-- `orders` lưu cả `userId` của người mua và `sellerUid` của người bán. Rules
-  giới hạn seller theo `sellerUid`; admin vẫn có quyền quản lý toàn bộ.
-- Doanh thu seller chỉ tính các đơn có trạng thái `Đã giao`; phí sàn hiện đặt
-  ở mức 15% trong giao diện đối soát.
+Trên Windows, chỉ cần chạy script có sẵn trong thư mục gốc:
 
-Mật khẩu không được lưu trong collection `users`. Khi đăng ký,
-`createUserWithEmailAndPassword` chuyển thông tin xác thực cho Firebase
-Authentication quản lý an toàn. Ở những lần đăng nhập sau,
-`signInWithEmailAndPassword` luôn yêu cầu Firebase Authentication đối chiếu
-email/mật khẩu trước khi cho người dùng vào ứng dụng. Firestore chỉ lưu hồ sơ
-như họ tên, email, số điện thoại và vai trò.
-
-Trong màn **Admin > Người dùng**, tài khoản có vai trò `admin` có thể đặt mật
-khẩu mới cho người dùng. Thao tác gọi HTTPS callable `setUserPassword`; backend
-kiểm tra lại vai trò Admin rồi cập nhật trực tiếp Firebase Authentication bằng
-Admin SDK. Mật khẩu không được ghi vào Firestore hoặc nhật ký. Collection
-`admin_audit_logs` chỉ lưu người thực hiện, người bị tác động, loại thao tác và
-thời điểm; client không có quyền ghi collection này.
-
-Admin duyệt yêu cầu ngay trong Admin Hub. Ứng dụng dùng Firestore transaction
-để đổi `sell_requests.status` và tạo comic tương ứng trong cùng một thao tác,
-tránh trạng thái đã duyệt nhưng thiếu truyện trong danh mục.
-
-Tệp [firestore.rules](firestore.rules) đã giới hạn thao tác duyệt và cập nhật
-danh mục cho admin. Sau khi tạo tài khoản admin trong `users`, đổi trường
-`role` của tài khoản đó thành `admin` trên Firebase Console, rồi triển khai
-rules và index bằng Firebase CLI:
-
-```bash
-firebase deploy --only firestore:rules,firestore:indexes
-firebase deploy --only functions:setUserPassword
+```cmd
+.\run-j2ee.cmd
 ```
 
-> Lưu ý: cần bật **Email/Password** trong Firebase Authentication và tạo
-> Cloud Firestore. Dự án có cấu hình để chạy Web cục bộ; trước khi phát hành,
-> hãy đăng ký một Firebase Web app riêng rồi chạy `flutterfire configure` để
-> thay cấu hình dùng chung bằng thông tin Web app chính thức.
->
-> Để dùng khôi phục bằng OTP SMS, cần bật thêm **Phone** trong Firebase
-> Authentication và liên kết số điện thoại đã xác minh với cùng tài khoản
-> Email/Password. Firebase có thể yêu cầu cấu hình SHA-1/SHA-256, APNs hoặc
-> reCAPTCHA tùy nền tảng.
-
-## Chạy dự án
+Hoặc bằng Maven trực tiếp (khi đã có JDK 21 & Maven trong PATH):
 
 ```bash
-flutter pub get
-flutter run
+mvn spring-boot:run
 ```
 
-Chạy riêng bản web:
+Truy cập ứng dụng tại: **http://localhost:8080**  
+Truy cập H2 Database Console tại: **http://localhost:8080/h2-console** (JDBC URL: `jdbc:h2:file:./data/comicbook_db`, User: `sa`, Password để trống).
+
+### Cách 2: Chạy với MySQL 8
+
+1. Khởi động MySQL Server và (tùy chọn) chạy file [`src/main/resources/db/mysql_init.sql`](src/main/resources/db/mysql_init.sql).
+2. Cấu hình thông tin đăng nhập MySQL qua biến môi trường (`MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DB`) hoặc chỉnh trực tiếp tại [`src/main/resources/application-mysql.yml`](src/main/resources/application-mysql.yml).
+3. Chạy ứng dụng với profile `mysql`:
+
+```cmd
+.\run-j2ee.cmd mysql
+```
+
+hoặc:
 
 ```bash
-flutter run -d chrome
+mvn spring-boot:run -Dspring-boot.run.profiles=mysql
 ```
 
-Bản web phát hành được tạo bằng `flutter build web` và nằm trong `build/web`.
+## Chạy kiểm thử tự động (JUnit 5 + Spring Boot Test)
+
+```bash
+mvn test
+```

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng bán truyện mới')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🏪 Seller Hub — Gửi yêu cầu đăng bán truyện</h2>
+
+    <div class="subnav">
+        <a th:href="@{/seller}">Tổng quan &amp; Doanh thu</a>
+        <a th:href="@{/seller/listings}">Kho truyện</a>
+        <a th:href="@{/seller/sell-requests/new}" class="active">+ Đăng bán truyện mới</a>
+        <a th:href="@{/seller/orders}">Đơn hàng của shop</a>
+        <a th:href="@{/seller/auctions}">Đấu giá</a>
+    </div>
+
+    <div class="card" style="max-width:740px;">
+        <p class="text-muted">Yêu cầu sẽ có trạng thái mặc định <strong>Chờ duyệt</strong>. Khi Admin phê duyệt, truyện sẽ tự động xuất hiện trên sàn giao dịch.</p>
+        <form th:action="@{/seller/sell-requests/new}" method="post">
+            <div class="form-group">
+                <label class="form-label">Tên truyện tranh *</label>
+                <input type="text" name="title" class="form-control" required>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Tác giả *</label>
+                    <input type="text" name="author" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nhà xuất bản</label>
+                    <input type="text" name="publisher" class="form-control" value="NXB Kim Đồng">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Giá bán (VNĐ) *</label>
+                    <input type="number" name="price" class="form-control" min="1000" step="1000" value="35000" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Số lượng tồn kho *</label>
+                    <input type="number" name="stock" class="form-control" min="1" value="1" required>
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label class="form-label">Thể loại</label>
+                    <select name="genre" class="form-control">
+                        <option th:each="g : ${genres}" th:value="${g.name}" th:text="${g.name}"></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tình trạng</label>
+                    <select name="conditionName" class="form-control">
+                        <option th:each="c : ${conditions}" th:value="${c.name}" th:text="${c.name}"></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phiên bản</label>
+                    <select name="edition" class="form-control">
+                        <option th:each="e : ${editions}" th:value="${e.name}" th:text="${e.name}"></option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Đường dẫn ảnh bìa (tùy chọn)</label>
+                <input type="text" name="image" class="form-control" placeholder="/assets/create-comics/comic-1.jpg hoặc URL ảnh">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mô tả chi tiết</label>
+                <textarea name="description" rows="4" class="form-control"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Gửi yêu cầu duyệt bán</button>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

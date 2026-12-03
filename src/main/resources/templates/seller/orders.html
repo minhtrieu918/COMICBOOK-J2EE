@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Seller Hub - Đơn hàng')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🏪 Seller Hub — Quản lý đơn hàng của Shop</h2>
+
+    <div class="subnav">
+        <a th:href="@{/seller}">Tổng quan &amp; Doanh thu</a>
+        <a th:href="@{/seller/listings}">Kho truyện</a>
+        <a th:href="@{/seller/sell-requests/new}">+ Đăng bán truyện mới</a>
+        <a th:href="@{/seller/orders}" class="active">Đơn hàng của shop</a>
+        <a th:href="@{/seller/auctions}">Đấu giá</a>
+    </div>
+
+    <div class="card">
+        <div th:if="${#lists.isEmpty(orders)}" class="text-muted">Shop chưa có đơn hàng nào.</div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(orders)}">
+            <table class="data-table">
+                <thead><tr><th>Mã đơn</th><th>Truyện</th><th>Người mua &amp; Giao hàng</th><th>Tổng tiền</th><th>Cập nhật trạng thái</th></tr></thead>
+                <tbody>
+                <tr th:each="o : ${orders}">
+                    <td><strong th:text="'#' + ${o.shortId}"></strong></td>
+                    <td>
+                        <div style="font-weight:700;" th:text="${o.comicTitle}"></div>
+                        <div class="text-muted" style="font-size:0.8rem;" th:text="'SL: ' + ${o.quantity}"></div>
+                    </td>
+                    <td>
+                        <div th:text="${o.buyerName} + ' (' + ${o.buyerPhone} + ')'"></div>
+                        <div class="text-muted" style="font-size:0.8rem;" th:text="${o.shippingAddress}"></div>
+                    </td>
+                    <td style="font-weight:800;color:var(--red);" th:text="${#numbers.formatDecimal(o.totalPrice, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td>
+                        <form th:action="@{'/seller/orders/' + ${o.id} + '/status'}" method="post" class="flex-row">
+                            <select name="status" class="form-control" style="width:155px;">
+                                <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.label}"
+                                        th:selected="${st == o.status}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-navy btn-sm">Cập nhật</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

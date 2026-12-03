@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Duyệt yêu cầu bán truyện')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🛡️ Duyệt yêu cầu đăng bán truyện</h2>
+
+    <div class="subnav">
+        <a th:href="@{/admin}">Tổng quan</a>
+        <a th:href="@{/admin/sell-requests}" class="active">Duyệt tin bán</a>
+        <a th:href="@{/admin/orders}">Đơn hàng</a>
+        <a th:href="@{/admin/auctions}">Đấu giá</a>
+        <a th:href="@{/admin/moderation}">Kiểm duyệt Ví / Seller / Đánh giá</a>
+        <a th:href="@{/admin/users}" th:if="${currentUser.role.name() == 'ADMIN'}">Người dùng</a>
+        <a th:href="@{/admin/catalog}" th:if="${currentUser.role.name() == 'ADMIN'}">Danh mục</a>
+    </div>
+
+    <div class="card">
+        <div th:if="${#lists.isEmpty(requests)}" class="text-muted">Không có yêu cầu đăng bán nào.</div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(requests)}">
+            <table class="data-table">
+                <thead><tr><th>Tên truyện</th><th>Người bán</th><th>Giá / Kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${requests}">
+                    <td>
+                        <strong th:text="${r.title}"></strong>
+                        <div class="text-muted" style="font-size:0.8rem;" th:text="${r.author} + ' • ' + ${r.genre} + ' • ' + ${r.conditionName}"></div>
+                    </td>
+                    <td th:text="${r.sellerName}"></td>
+                    <td>
+                        <strong style="color:var(--red);" th:text="${#numbers.formatDecimal(r.price, 0, 'POINT', 0, 'COMMA')} + 'đ'"></strong>
+                        <div class="text-muted" style="font-size:0.8rem;" th:text="'SL: ' + ${r.stock}"></div>
+                    </td>
+                    <td><span class="badge badge-yellow" th:text="${r.status}"></span></td>
+                    <td>
+                        <div class="flex-row" th:if="${r.status == 'Chờ duyệt'}">
+                            <form th:action="@{'/admin/sell-requests/' + ${r.id} + '/approve'}" method="post">
+                                <button type="submit" class="btn btn-green btn-sm">Duyệt &amp; Đăng bán</button>
+                            </form>
+                            <form th:action="@{'/admin/sell-requests/' + ${r.id} + '/reject'}" method="post">
+                                <button type="submit" class="btn btn-sm">Từ chối</button>
+                            </form>
+                        </div>
+                        <span th:if="${r.status != 'Chờ duyệt'}" class="text-muted">Đã xử lý</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

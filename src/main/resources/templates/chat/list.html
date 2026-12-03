@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tin nhắn & Chat')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">💬 Hộp thư trò chuyện</h2>
+
+    <div class="card">
+        <div th:if="${#lists.isEmpty(rooms)}" class="text-muted" style="text-align:center;padding:2rem;">
+            Bạn chưa có cuộc trò chuyện nào. Vào trang chi tiết một cuốn truyện bất kỳ và bấm "Nhắn tin người bán" để bắt đầu chat!
+        </div>
+        <div th:each="r : ${rooms}" style="padding:0.85rem;border-bottom:1.5px solid #eadfeb;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+                <div style="font-weight:800;" th:text="${r.getPartnerName(currentUser.id)} + ' — ' + ${r.title}"></div>
+                <div class="text-muted" style="font-size:0.88rem;" th:text="${r.lastMessage}"></div>
+            </div>
+            <a th:href="@{'/chat/' + ${r.id}}" class="btn btn-sm btn-primary">Mở chat</a>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

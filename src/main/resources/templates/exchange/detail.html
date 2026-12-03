@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${post.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <div class="mb-2"><a th:href="@{/exchange}" class="btn btn-sm">← Quay lại danh sách trao đổi</a></div>
+
+    <div class="grid-2" style="align-items:start;">
+        <div class="card">
+            <span class="badge badge-green" th:text="${post.status == 'active' ? 'Đang mở trao đổi' : 'Đã hoàn tất'}"></span>
+            <h2 th:text="${post.title}"></h2>
+            <p><strong>Người đăng:</strong> <span th:text="${post.userName}"></span></p>
+            <p><strong>Truyện đang có:</strong> <span th:text="${post.offeredComic}"></span></p>
+            <p><strong>Truyện muốn đổi:</strong> <span th:text="${post.wantedComic}"></span></p>
+            <p><strong>Tình trạng:</strong> <span th:text="${post.conditionName}"></span></p>
+            <p><strong>Liên hệ:</strong> <span th:text="${post.contactDetails}"></span></p>
+            <hr>
+            <p style="white-space:pre-line;" th:text="${post.content}"></p>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Gửi đề nghị trao đổi</h3>
+            <div th:if="${currentUser == null}" class="alert alert-info">
+                Vui lòng <a th:href="@{/auth/login}" style="text-decoration:underline;">đăng nhập</a> để gửi đề nghị trao đổi.
+            </div>
+            <form th:if="${currentUser != null and post.status == 'active' and currentUser.id != post.userId}"
+                  th:action="@{'/exchange/' + ${post.id} + '/request'}" method="post">
+                <div class="form-group">
+                    <label class="form-label">Tên truyện bạn muốn đem ra đổi *</label>
+                    <input type="text" name="offeredComic" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Lời nhắn gửi chủ bài đăng</label>
+                    <textarea name="message" rows="3" class="form-control" placeholder="Tình trạng sách của mình, khu vực giao lưu..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Gửi đề nghị trao đổi</button>
+            </form>
+            <div th:if="${currentUser != null and currentUser.id == post.userId}" class="text-muted">
+                Đây là bài đăng của bạn. Kiểm tra đề nghị từ người khác tại mục <a th:href="@{/exchange/requests}" style="color:var(--navy);font-weight:700;">Yêu cầu trao đổi</a>.
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

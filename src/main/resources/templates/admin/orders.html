@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý toàn bộ đơn hàng')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h2 class="section-title mb-2">🛡️ Quản lý đơn đặt mua toàn hệ thống</h2>
+
+    <div class="subnav">
+        <a th:href="@{/admin}">Tổng quan</a>
+        <a th:href="@{/admin/sell-requests}">Duyệt tin bán</a>
+        <a th:href="@{/admin/orders}" class="active">Đơn hàng</a>
+        <a th:href="@{/admin/auctions}">Đấu giá</a>
+        <a th:href="@{/admin/moderation}">Kiểm duyệt Ví / Seller / Đánh giá</a>
+        <a th:href="@{/admin/users}" th:if="${currentUser.role.name() == 'ADMIN'}">Người dùng</a>
+        <a th:href="@{/admin/catalog}" th:if="${currentUser.role.name() == 'ADMIN'}">Danh mục</a>
+    </div>
+
+    <div class="card">
+        <div th:if="${#lists.isEmpty(orders)}" class="text-muted">Chưa có đơn hàng nào trong hệ thống.</div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(orders)}">
+            <table class="data-table">
+                <thead><tr><th>Mã đơn</th><th>Truyện</th><th>Người mua</th><th>Phân loại</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                <tr th:each="o : ${orders}">
+                    <td><strong th:text="'#' + ${o.shortId}"></strong></td>
+                    <td th:text="${o.comicTitle} + ' (x' + ${o.quantity} + ')'"></td>
+                    <td>
+                        <div th:text="${o.buyerName}"></div>
+                        <div class="text-muted" style="font-size:0.8rem;" th:text="${o.buyerEmail}"></div>
+                    </td>
+                    <td><span class="badge badge-sky" th:text="${o.classification}"></span></td>
+                    <td style="font-weight:800;color:var(--red);" th:text="${#numbers.formatDecimal(o.totalPrice, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>
+                    <td>
+                        <form th:action="@{'/admin/orders/' + ${o.id} + '/status'}" method="post" class="flex-row">
+                            <select name="status" class="form-control" style="width:155px;">
+                                <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.label}"
+                                        th:selected="${st == o.status}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-navy btn-sm">Lưu</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

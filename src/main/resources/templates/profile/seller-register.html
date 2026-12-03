@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng ký làm Seller')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <div class="card" style="max-width:640px;margin:0 auto;">
+        <h2 style="margin-top:0;">Đăng ký mở Shop Người bán (Seller)</h2>
+        <p class="text-muted">Hồ sơ của bạn sẽ được Admin xét duyệt trước khi cấp quyền Seller.</p>
+        <form th:action="@{/profile/seller-register}" method="post">
+            <div class="form-group">
+                <label class="form-label">Họ tên chủ shop *</label>
+                <input type="text" name="fullName" class="form-control" th:value="${user.fullName}" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tên cửa hàng / Shop *</label>
+                <input type="text" name="businessName" class="form-control" placeholder="VD: Manga House Q1" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Số điện thoại liên hệ *</label>
+                <input type="text" name="phone" class="form-control" th:value="${user.phone}" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Địa chỉ kho hàng *</label>
+                <input type="text" name="address" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tài khoản ngân hàng nhận doanh thu *</label>
+                <input type="text" name="bankAccount" class="form-control" placeholder="Tên ngân hàng - STK - Chủ TK" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Số CCCD / Giấy tờ xác minh *</label>
+                <input type="text" name="verificationDocument" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Gửi hồ sơ đăng ký Seller</button>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
