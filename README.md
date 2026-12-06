@@ -1,6 +1,6 @@
 # ComicBook J2EE — Sàn Mua Bán, Đấu Giá & Trao Đổi Truyện Tranh
 
-Dự án Web Application Java **J2EE / Spring Boot 3** được chuyển đổi toàn diện từ ứng dụng ComicBook/ComZone (Flutter + Firebase) sang kiến trúc phân tầng chuẩn Java Enterprise: **Spring Boot 3.4 + Thymeleaf + Spring Data JPA (Hibernate) + Spring Security 6 + MySQL / H2**.
+Dự án Web Application Java **J2EE / Spring Boot 3**: **Spring Boot 3.4 + Thymeleaf + Spring Data JPA (Hibernate) + Spring Security 6 + MySQL / H2**.
 
 ## Công nghệ sử dụng
 
