@@ -46,6 +46,9 @@ public class CartService {
         public String getSellerUid() { return sellerUid; }
         public String getSellerName() { return sellerName; }
         public BigDecimal getUnitPrice() { return unitPrice; }
+        public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
+        public void setTitle(String title) { this.title = title; }
+        public void setImage(String image) { this.image = image; }
         public int getQuantity() { return quantity; }
         public void setQuantity(int quantity) { this.quantity = quantity; }
         public int getMaxStock() { return maxStock; }
@@ -110,5 +113,36 @@ public class CartService {
 
     public void clear(HttpSession session) {
         getCartMap(session).clear();
+    }
+
+    public List<String> syncCart(HttpSession session, java.util.function.Function<String, Comic> comicFinder) {
+        Map<String, CartItem> cart = getCartMap(session);
+        List<String> notices = new ArrayList<>();
+        List<String> toRemove = new ArrayList<>();
+        for (Map.Entry<String, CartItem> entry : cart.entrySet()) {
+            CartItem item = entry.getValue();
+            Comic fresh = null;
+            try {
+                fresh = comicFinder.apply(entry.getKey());
+            } catch (Exception ignored) {}
+            if (fresh == null || !"active".equals(fresh.getStatus()) || fresh.getStock() <= 0) {
+                toRemove.add(entry.getKey());
+                notices.add("Truyện \"" + item.getTitle() + "\" đã hết hàng hoặc ngừng bán nên được xóa khỏi giỏ.");
+                continue;
+            }
+            if (fresh.getPrice() != null && item.getUnitPrice().compareTo(fresh.getPrice()) != 0) {
+                notices.add("Giá truyện \"" + fresh.getTitle() + "\" đã được cập nhật theo giá mới nhất.");
+                item.setUnitPrice(fresh.getPrice());
+            }
+            item.setTitle(fresh.getTitle());
+            item.setImage(fresh.getResolvedImage());
+            item.setMaxStock(fresh.getStock());
+            if (item.getQuantity() > fresh.getStock()) {
+                item.setQuantity(fresh.getStock());
+                notices.add("Số lượng \"" + fresh.getTitle() + "\" được điều chỉnh về tối đa tồn kho (" + fresh.getStock() + ").");
+            }
+        }
+        toRemove.forEach(cart::remove);
+        return notices;
     }
 }

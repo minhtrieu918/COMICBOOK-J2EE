@@ -38,6 +38,10 @@ public class CartOrderController {
 
     @GetMapping("/cart")
     public String cartPage(HttpSession session, Model model) {
+        List<String> notices = cartService.syncCart(session, id -> comicService.getComicById(id));
+        if (!notices.isEmpty()) {
+            model.addAttribute("errorMessage", String.join(" ", notices));
+        }
         model.addAttribute("items", cartService.getItems(session));
         model.addAttribute("totalAmount", cartService.getTotalAmount(session));
         return "orders/cart";
@@ -56,13 +60,15 @@ public class CartOrderController {
         } catch (Exception e) {
             ra.addFlashAttribute("errorMessage", e.getMessage());
         }
-        return "redirect:" + (redirectTo != null && redirectTo.startsWith("/") ? redirectTo : "/cart");
+        boolean safeRedirect = redirectTo != null && redirectTo.startsWith("/") && !redirectTo.startsWith("//");
+        return "redirect:" + (safeRedirect ? redirectTo : "/cart");
     }
 
     @PostMapping("/cart/update")
     public String updateCart(@RequestParam String comicId,
                              @RequestParam int quantity,
                              HttpSession session) {
+        cartService.syncCart(session, id -> comicService.getComicById(id));
         cartService.updateQuantity(session, comicId, quantity);
         return "redirect:/cart";
     }
@@ -78,6 +84,11 @@ public class CartOrderController {
                                HttpSession session,
                                Model model,
                                RedirectAttributes ra) {
+        List<String> notices = cartService.syncCart(session, id -> comicService.getComicById(id));
+        if (!notices.isEmpty()) {
+            ra.addFlashAttribute("errorMessage", String.join(" ", notices));
+            return "redirect:/cart";
+        }
         List<CartService.CartItem> items = cartService.getItems(session);
         if (items.isEmpty()) {
             ra.addFlashAttribute("errorMessage", "Giỏ hàng của bạn đang trống.");

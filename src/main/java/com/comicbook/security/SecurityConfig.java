@@ -23,8 +23,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/", "/comics", "/comics/*", "/auctions", "/auctions/*",
+                    "/api/auctions/*",
                     "/exchange", "/exchange/*", "/sellers/*",
-                    "/auth/**", "/css/**", "/js/**", "/assets/**",
+                    "/auth/**", "/css/**", "/js/**", "/assets/**", "/uploads/**",
                     "/h2-console/**", "/error"
                 ).permitAll()
                 .requestMatchers("/seller/**").hasAnyRole("SELLER", "ADMIN")

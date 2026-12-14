@@ -4,11 +4,13 @@ import com.comicbook.model.*;
 import com.comicbook.model.enums.AuctionStatus;
 import com.comicbook.model.enums.OrderStatus;
 import com.comicbook.repository.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -25,8 +27,12 @@ public class AuctionService {
     private final WalletRepository walletRepository;
     private final ComicOrderRepository orderRepository;
     private final UserRepository userRepository;
+    private final SellerProfileRepository sellerProfileRepository;
     private final WalletService walletService;
     private final NotificationService notificationService;
+
+    @Value("${comicbook.platform-fee-percent:15}")
+    private int platformFeePercent;
 
     public AuctionService(AuctionRepository auctionRepository,
                           AuctionRequestRepository auctionRequestRepository,
@@ -37,6 +43,7 @@ public class AuctionService {
                           WalletRepository walletRepository,
                           ComicOrderRepository orderRepository,
                           UserRepository userRepository,
+                          SellerProfileRepository sellerProfileRepository,
                           WalletService walletService,
                           NotificationService notificationService) {
         this.auctionRepository = auctionRepository;
@@ -48,6 +55,7 @@ public class AuctionService {
         this.walletRepository = walletRepository;
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
+        this.sellerProfileRepository = sellerProfileRepository;
         this.walletService = walletService;
         this.notificationService = notificationService;
     }
@@ -359,10 +367,14 @@ public class AuctionService {
         buyerWallet.setHeldBalance(buyerWallet.getHeldBalance().subtract(depositAmount).max(BigDecimal.ZERO));
         walletRepository.save(buyerWallet);
 
+        BigDecimal fee = price.multiply(BigDecimal.valueOf(platformFeePercent))
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+        BigDecimal netAmount = price.subtract(fee);
+
         Wallet sellerWallet = walletRepository.findByUserIdForUpdate(auction.getSellerUid())
                 .orElseGet(() -> walletRepository.save(new Wallet(auction.getSellerUid())));
-        sellerWallet.setBalance(sellerWallet.getBalance().add(price));
-        sellerWallet.setWithdrawableBalance(sellerWallet.getWithdrawableBalance().add(price));
+        sellerWallet.setBalance(sellerWallet.getBalance().add(netAmount));
+        sellerWallet.setWithdrawableBalance(sellerWallet.getWithdrawableBalance().add(netAmount));
         walletRepository.save(sellerWallet);
 
         dep.setStatus("used");
@@ -383,6 +395,7 @@ public class AuctionService {
         order.setUnitPrice(price);
         order.setQuantity(1);
         order.setTotalPrice(price);
+        order.setPlatformFee(fee);
         order.setDepositAmount(appliedDeposit);
         order.setPaymentMethod("Ví ComicBook (Đấu giá)");
         order.setClassification("Đấu giá");
@@ -395,16 +408,29 @@ public class AuctionService {
         auction.setOrderId(order.getId());
         auctionRepository.save(auction);
 
-        comicRepository.findById(auction.getComicId()).ifPresent(comic -> {
-            comic.setStatus("unavailable");
-            comic.setStock(0);
+        comicRepository.findByIdForUpdate(auction.getComicId()).ifPresent(comic -> {
+            int nextStock = Math.max(0, comic.getStock() - 1);
+            comic.setStock(nextStock);
+            comic.setAuctionId(null);
+            comic.setStatus(nextStock > 0 ? "active" : "unavailable");
             comicRepository.save(comic);
         });
 
-        walletService.recordTransaction(winner.getId(), "SUBTRACT", due,
-                "Thanh toán phần còn lại đấu giá: " + auction.getTitle(), order.getId(), auctionId);
-        walletService.recordTransaction(auction.getSellerUid(), "ADD", price,
-                "Doanh thu đấu giá: " + auction.getTitle(), order.getId(), auctionId);
+        sellerProfileRepository.findById(auction.getSellerUid()).ifPresent(sp -> {
+            sp.setSoldCount(sp.getSoldCount() + 1);
+            sellerProfileRepository.save(sp);
+        });
+
+        if (due.compareTo(BigDecimal.ZERO) > 0) {
+            walletService.recordTransaction(winner.getId(), "SUBTRACT", due,
+                    "Thanh toán phần còn lại đấu giá: " + auction.getTitle(), order.getId(), auctionId);
+        }
+        if (refund.compareTo(BigDecimal.ZERO) > 0) {
+            walletService.recordTransaction(winner.getId(), "ADD", refund,
+                    "Hoàn cọc dư sau thanh toán đấu giá: " + auction.getTitle(), order.getId(), auctionId);
+        }
+        walletService.recordTransaction(auction.getSellerUid(), "ADD", netAmount,
+                "Doanh thu đấu giá: " + auction.getTitle() + " (đã trừ phí sàn " + platformFeePercent + "%)", order.getId(), auctionId);
 
         notificationService.notify(auction.getSellerUid(), "AUCTION_PAID",
                 "Người thắng đã thanh toán đấu giá", auction.getTitle(), "/seller/orders");
@@ -468,7 +494,9 @@ public class AuctionService {
         // 2. Kết thúc phiên active đã hết giờ
         AuctionConfig cfg = getConfig();
         List<Auction> ended = auctionRepository.findByStatusAndEndAtLessThanEqual(AuctionStatus.ACTIVE, now);
-        for (Auction a : ended) {
+        for (Auction candidate : ended) {
+            Auction a = auctionRepository.findByIdForUpdate(candidate.getId()).orElse(null);
+            if (a == null || a.getStatus() != AuctionStatus.ACTIVE) continue;
             if (a.getHighestBidderUid() == null || a.getHighestBidderUid().isBlank()) {
                 refundOtherDeposits(a.getId(), "", a.getTitle());
                 a.setStatus(AuctionStatus.CANCELLED);
@@ -495,7 +523,9 @@ public class AuctionService {
 
         // 3. Quá hạn thanh toán -> tịch thu cọc về cho Seller
         List<Auction> overdue = auctionRepository.findByStatusAndPaymentDeadlineLessThanEqual(AuctionStatus.SUCCESSFUL, now);
-        for (Auction a : overdue) {
+        for (Auction candidate : overdue) {
+            Auction a = auctionRepository.findByIdForUpdate(candidate.getId()).orElse(null);
+            if (a == null || a.getStatus() != AuctionStatus.SUCCESSFUL) continue;
             if (a.getWinnerUid() != null) {
                 depositRepository.findByAuctionIdAndUserId(a.getId(), a.getWinnerUid()).ifPresent(dep -> {
                     if ("holding".equals(dep.getStatus())) {

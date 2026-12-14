@@ -37,14 +37,28 @@ public class CatalogController {
                               @RequestParam(required = false) String genre,
                               @RequestParam(required = false) String condition,
                               @RequestParam(required = false, defaultValue = "newest") String sort,
+                              @RequestParam(defaultValue = "0") int page,
+                              @RequestParam(defaultValue = "16") int size,
                               Model model) {
-        List<Comic> comics = comicService.searchActiveComics(q, genre, condition, sort);
+        List<Comic> allComics = comicService.searchActiveComics(q, genre, condition, sort);
+        int pageSize = Math.max(8, Math.min(size, 48));
+        int totalComics = allComics.size();
+        int totalPages = Math.max(1, (int) Math.ceil((double) totalComics / pageSize));
+        int currentPage = Math.max(0, Math.min(page, totalPages - 1));
+        int fromIndex = currentPage * pageSize;
+        int toIndex = Math.min(fromIndex + pageSize, totalComics);
+        List<Comic> comics = totalComics == 0 ? List.of() : allComics.subList(fromIndex, toIndex);
+
         List<Auction> featuredAuctions = auctionService.getAllAuctions().stream()
                 .filter(a -> a.getStatus() == AuctionStatus.ACTIVE)
                 .limit(4)
                 .toList();
 
         model.addAttribute("comics", comics);
+        model.addAttribute("totalComics", totalComics);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("pageSize", pageSize);
         model.addAttribute("featuredAuctions", featuredAuctions);
         model.addAttribute("genres", comicService.getActiveOptions(CatalogCategory.GENRE));
         model.addAttribute("conditions", comicService.getActiveOptions(CatalogCategory.CONDITION));

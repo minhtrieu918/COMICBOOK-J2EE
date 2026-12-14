@@ -10,7 +10,7 @@
     <div class="card">
         <h3 style="margin-top:0;" th:text="${activeRoom.getPartnerName(currentUser.id)} + ' • ' + ${activeRoom.title}"></h3>
 
-        <div class="chat-box" id="chatBox">
+        <div class="chat-box" id="chatBox" th:data-chat-room-id="${activeRoom.id}">
             <div th:if="${#lists.isEmpty(messages)}" class="text-muted" style="text-align:center;margin:auto;">
                 Hãy gửi lời chào đầu tiên!
             </div>
@@ -23,8 +23,8 @@
             </div>
         </div>
 
-        <form th:action="@{'/chat/' + ${activeRoom.id} + '/send'}" method="post" class="flex-row mt-2">
-            <input type="text" name="content" class="form-control" style="flex:1;" placeholder="Nhập tin nhắn..." required autofocus>
+        <form th:action="@{'/chat/' + ${activeRoom.id} + '/send'}" method="post" class="flex-row mt-2" id="chatSendForm">
+            <input type="text" name="content" id="chatInput" class="form-control" style="flex:1;" placeholder="Nhập tin nhắn..." required autofocus>
             <button type="submit" class="btn btn-primary">Gửi tin nhắn</button>
         </form>
     </div>

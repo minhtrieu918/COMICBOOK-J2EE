@@ -17,7 +17,7 @@
             </div>
         </div>
         <div style="text-align:right;">
-            <div style="font-size:2.4rem;font-weight:900;color:var(--yellow);" th:text="${#lists.size(comics)} + ' cuốn'">116 cuốn</div>
+            <div style="font-size:2.4rem;font-weight:900;color:var(--yellow);" th:text="${totalComics} + ' cuốn'">116 cuốn</div>
             <div style="opacity:0.9;">Đang mở bán trên sàn</div>
         </div>
     </section>
@@ -106,7 +106,7 @@
                 </div>
                 <div class="flex-row mt-1">
                     <a th:href="@{'/comics/' + ${comic.id}}" class="btn btn-sm" style="flex:1;">Chi tiết</a>
-                    <form th:action="@{/cart/add}" method="post" style="flex:1;">
+                    <form th:action="@{/cart/add}" method="post" class="js-add-to-cart" style="flex:1;">
                         <input type="hidden" name="comicId" th:value="${comic.id}">
                         <input type="hidden" name="redirectTo" value="/comics">
                         <button type="submit" class="btn btn-primary btn-sm btn-block" th:disabled="${comic.stock <= 0}">+ Giỏ</button>
@@ -115,6 +115,22 @@
             </div>
         </div>
     </div>
+
+    <nav class="pagination" th:if="${totalPages > 1}" aria-label="Phân trang danh mục">
+        <a class="page-link"
+           th:classappend="${currentPage == 0} ? 'disabled'"
+           th:href="@{/comics(q=${q}, genre=${selectedGenre}, condition=${selectedCondition}, sort=${selectedSort}, page=${currentPage - 1})}">← Trước</a>
+
+        <a th:each="p : ${#numbers.sequence(0, totalPages - 1)}"
+           class="page-link"
+           th:classappend="${p == currentPage} ? 'active'"
+           th:href="@{/comics(q=${q}, genre=${selectedGenre}, condition=${selectedCondition}, sort=${selectedSort}, page=${p})}"
+           th:text="${p + 1}">1</a>
+
+        <a class="page-link"
+           th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'"
+           th:href="@{/comics(q=${q}, genre=${selectedGenre}, condition=${selectedCondition}, sort=${selectedSort}, page=${currentPage + 1})}">Sau →</a>
+    </nav>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

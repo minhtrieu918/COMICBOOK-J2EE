@@ -3,6 +3,8 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
     <title th:text="${title} + ' | ComicBook J2EE'">ComicBook J2EE</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,31 +20,50 @@
             <span>ComicBook <small style="color:var(--yellow);font-size:0.75rem;">J2EE</small></span>
         </a>
 
-        <nav class="nav-links">
-            <a th:href="@{/}" class="nav-link" th:classappend="${currentPath == '/' or currentPath.startsWith('/comics')} ? 'active'">Kho truyện</a>
-            <a th:href="@{/auctions}" class="nav-link" th:classappend="${currentPath.startsWith('/auctions')} ? 'active'">Đấu giá</a>
-            <a th:href="@{/exchange}" class="nav-link" th:classappend="${currentPath.startsWith('/exchange')} ? 'active'">Trao đổi</a>
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Mở menu điều hướng" aria-expanded="false">☰</button>
 
-            <a th:href="@{/cart}" class="nav-link" th:classappend="${currentPath.startsWith('/cart')} ? 'active'">
-                Giỏ hàng <span class="pill-count" th:if="${cartCount > 0}" th:text="${cartCount}">0</span>
+        <nav class="nav-links" id="navLinks">
+            <a th:href="@{/}" class="nav-link"
+               th:classappend="${currentPath == '/' or #strings.startsWith(currentPath ?: '', '/comics')} ? 'active'">Kho truyện</a>
+            <a th:href="@{/auctions}" class="nav-link"
+               th:classappend="${#strings.startsWith(currentPath ?: '', '/auctions')} ? 'active'">Đấu giá</a>
+            <a th:href="@{/exchange}" class="nav-link"
+               th:classappend="${#strings.startsWith(currentPath ?: '', '/exchange')} ? 'active'">Trao đổi</a>
+
+            <a th:href="@{/cart}" class="nav-link"
+               th:classappend="${#strings.startsWith(currentPath ?: '', '/cart')} ? 'active'">
+                Giỏ hàng <span class="pill-count" id="navCartCount" th:style="${cartCount > 0 ? '' : 'display:none;'}" th:text="${cartCount}">0</span>
             </a>
 
             <th:block th:if="${currentUser != null}">
-                <a th:href="@{/orders}" class="nav-link" th:classappend="${currentPath.startsWith('/orders')} ? 'active'">Đơn hàng</a>
-                <a th:href="@{/wallet}" class="nav-link" th:classappend="${currentPath.startsWith('/wallet')} ? 'active'">Ví</a>
-                <a th:href="@{/chat}" class="nav-link" th:classappend="${currentPath.startsWith('/chat')} ? 'active'">Chat</a>
-                <a th:href="@{/notifications}" class="nav-link" th:classappend="${currentPath.startsWith('/notifications')} ? 'active'">
-                    Thông báo <span class="pill-count" th:if="${unreadNotifications > 0}" th:text="${unreadNotifications}">0</span>
+                <a th:href="@{/notifications}" class="nav-link" id="navAuthUser"
+                   th:classappend="${#strings.startsWith(currentPath ?: '', '/notifications')} ? 'active'">
+                    Thông báo <span class="pill-count" id="navUnreadNotif" th:style="${unreadNotifications > 0 ? '' : 'display:none;'}" th:text="${unreadNotifications}">0</span>
                 </a>
                 <a th:href="@{/seller}" class="nav-link hub-seller"
+                   th:classappend="${#strings.startsWith(currentPath ?: '', '/seller')} ? 'active'"
                    th:if="${currentUser.role.name() == 'SELLER' or currentUser.role.name() == 'ADMIN'}">Seller Hub</a>
                 <a th:href="@{/admin}" class="nav-link hub-admin"
+                   th:classappend="${#strings.startsWith(currentPath ?: '', '/admin')} ? 'active'"
                    th:if="${currentUser.role.name() == 'ADMIN' or currentUser.role.name() == 'MODERATOR'}">Quản trị</a>
-                <a th:href="@{/profile}" class="nav-link" th:classappend="${currentPath.startsWith('/profile')} ? 'active'"
-                   th:text="${currentUser.fullName}">Hồ sơ</a>
-                <form th:action="@{/auth/logout}" method="post" style="display:inline;">
-                    <button type="submit" class="nav-link" style="background:transparent;border:1px solid rgba(255,255,255,0.25);cursor:pointer;">Đăng xuất</button>
-                </form>
+
+                <div class="nav-dropdown" id="userDropdown">
+                    <button type="button" class="nav-dropdown-btn" id="userDropdownBtn" aria-expanded="false">
+                        <span th:text="${currentUser.fullName}">Tài khoản</span>
+                        <span>▾</span>
+                    </button>
+                    <div class="nav-dropdown-menu">
+                        <a th:href="@{/orders}" class="nav-dropdown-item">📦 Đơn hàng của tôi</a>
+                        <a th:href="@{/wallet}" class="nav-dropdown-item">💰 Ví ComicBook</a>
+                        <a th:href="@{/chat}" class="nav-dropdown-item">💬 Chat 1-1</a>
+                        <a th:href="@{/saved}" class="nav-dropdown-item">❤️ Truyện đã lưu</a>
+                        <a th:href="@{/profile}" class="nav-dropdown-item">👤 Hồ sơ cá nhân</a>
+                        <div class="nav-divider"></div>
+                        <form th:action="@{/auth/logout}" method="post" style="margin:0;">
+                            <button type="submit" class="nav-dropdown-item" style="color:var(--red);">🚪 Đăng xuất</button>
+                        </form>
+                    </div>
+                </div>
             </th:block>
 
             <th:block th:if="${currentUser == null}">
@@ -53,7 +74,9 @@
     </div>
 </header>
 
-<div th:fragment="alerts">
+<div th:fragment="alerts" id="flashAlerts"
+     th:data-flash-success="${successMessage}"
+     th:data-flash-error="${errorMessage}">
     <div th:if="${successMessage != null}" class="alert alert-success" th:text="${successMessage}"></div>
     <div th:if="${errorMessage != null}" class="alert alert-error" th:text="${errorMessage}"></div>
 </div>
@@ -61,6 +84,8 @@
 <footer th:fragment="footer" class="footer">
     <div><strong>ComicBook J2EE</strong> — Sàn mua bán, đấu giá &amp; trao đổi truyện tranh (Spring Boot 3 + Thymeleaf + JPA + Spring Security + H2/MySQL)</div>
     <div style="margin-top:0.35rem;opacity:0.75;">Đồ án môn học J2EE • Giao diện Manga Mart</div>
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+    <script th:src="@{/js/app.js}"></script>
 </footer>
 
 </body>

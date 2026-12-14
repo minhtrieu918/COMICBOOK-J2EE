@@ -63,10 +63,12 @@ public class WalletService {
                 .orElseGet(() -> walletRepository.save(new Wallet(userId)));
 
         if ("withdraw".equals(normalizedType)) {
-            if (wallet.getWithdrawableBalance().compareTo(amount) < 0) {
+            if (wallet.getWithdrawableBalance().compareTo(amount) < 0 || wallet.getBalance().compareTo(amount) < 0) {
                 throw new IllegalStateException("Số dư có thể rút không đủ.");
             }
+            wallet.setBalance(wallet.getBalance().subtract(amount));
             wallet.setWithdrawableBalance(wallet.getWithdrawableBalance().subtract(amount));
+            wallet.setHeldBalance(wallet.getHeldBalance().add(amount));
             walletRepository.save(wallet);
         }
 
@@ -96,12 +98,11 @@ public class WalletService {
             wallet.setBalance(wallet.getBalance().add(req.getAmount()));
             walletRepository.save(wallet);
         } else if (approved && "withdraw".equals(req.getType())) {
-            if (wallet.getBalance().compareTo(req.getAmount()) < 0) {
-                throw new IllegalStateException("Tổng số dư ví không đủ để hoàn tất rút tiền.");
-            }
-            wallet.setBalance(wallet.getBalance().subtract(req.getAmount()));
+            wallet.setHeldBalance(wallet.getHeldBalance().subtract(req.getAmount()).max(BigDecimal.ZERO));
             walletRepository.save(wallet);
         } else if (!approved && "withdraw".equals(req.getType())) {
+            wallet.setHeldBalance(wallet.getHeldBalance().subtract(req.getAmount()).max(BigDecimal.ZERO));
+            wallet.setBalance(wallet.getBalance().add(req.getAmount()));
             wallet.setWithdrawableBalance(wallet.getWithdrawableBalance().add(req.getAmount()));
             walletRepository.save(wallet);
         }

@@ -7,7 +7,9 @@
     <div th:replace="~{fragments/layout :: alerts}"></div>
     <div class="mb-2"><a th:href="@{/auctions}" class="btn btn-sm">← Quay lại sàn đấu giá</a></div>
 
-    <div class="card grid-2" style="align-items:start;">
+    <div class="card grid-2" style="align-items:start;"
+         th:data-auction-poll-id="${auction.id}"
+         th:data-auction-status="${auction.status.name()}">
         <div>
             <div style="border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--muted);">
                 <img th:src="${auction.resolvedCoverImage}" th:alt="${auction.title}" style="width:100%;max-height:520px;object-fit:contain;display:block;"
@@ -16,14 +18,17 @@
         </div>
 
         <div>
-            <span class="badge badge-red" th:text="${auction.status.label}"></span>
+            <span class="badge badge-red" id="auctionStatusBadge" th:text="${auction.status.label}"></span>
+            <span class="countdown-badge" id="auctionCountdown"
+                  th:if="${auction.status.name() == 'ACTIVE' and auction.endAt != null}"
+                  th:data-countdown-end="${auction.endAt}">Đang tính...</span>
             <h1 style="margin:0.5rem 0;" th:text="${auction.title}"></h1>
             <p class="text-muted">Người bán: <strong th:text="${auction.sellerName}"></strong></p>
 
             <div class="stats-grid">
                 <div class="stat-card" style="background:var(--cream);">
                     <div class="stat-label">Giá hiện tại</div>
-                    <div class="stat-value" style="color:var(--red);" th:text="${#numbers.formatDecimal(auction.currentBid, 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
+                    <div class="stat-value" id="auctionCurrentBid" style="color:var(--red);" th:text="${#numbers.formatDecimal(auction.currentBid, 0, 'POINT', 0, 'COMMA')} + 'đ'"></div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Tiền cọc bắt buộc</div>
@@ -42,8 +47,8 @@
             <div class="card-flat mb-2">
                 <div><strong>Bắt đầu:</strong> <span th:text="${auction.startAt != null ? #temporals.format(auction.startAt, 'dd/MM/yyyy HH:mm') : '-'}"></span></div>
                 <div><strong>Kết thúc:</strong> <span th:text="${auction.endAt != null ? #temporals.format(auction.endAt, 'dd/MM/yyyy HH:mm') : '-'}"></span></div>
-                <div th:if="${auction.highestBidderName != null}">
-                    <strong>Đang dẫn đầu:</strong> <span class="badge badge-green" th:text="${auction.highestBidderName}"></span>
+                <div id="auctionLeaderWrap" th:style="${auction.highestBidderName != null ? '' : 'display:none;'}">
+                    <strong>Đang dẫn đầu:</strong> <span class="badge badge-green" id="auctionLeaderName" th:text="${auction.highestBidderName}"></span>
                 </div>
             </div>
 
@@ -99,9 +104,9 @@
     </div>
 
     <div class="card mt-2">
-        <h3 style="margin-top:0;">Lịch sử đặt giá (<span th:text="${#lists.size(bids)}">0</span> lượt)</h3>
-        <div th:if="${#lists.isEmpty(bids)}" class="text-muted">Chưa có lượt đặt giá nào. Hãy là người đầu tiên!</div>
-        <div class="table-wrap" th:if="${!#lists.isEmpty(bids)}">
+        <h3 style="margin-top:0;">Lịch sử đặt giá (<span id="auctionBidCount" th:text="${#lists.size(bids)}">0</span> lượt)</h3>
+        <div th:if="${#lists.isEmpty(bids)}" id="auctionBidsEmpty" class="text-muted">Chưa có lượt đặt giá nào. Hãy là người đầu tiên!</div>
+        <div class="table-wrap" id="auctionBidsTableWrap" th:style="${#lists.isEmpty(bids) ? 'display:none;' : ''}">
             <table class="data-table">
                 <thead>
                 <tr>
@@ -110,7 +115,7 @@
                     <th>Thời gian</th>
                 </tr>
                 </thead>
-                <tbody>
+                <tbody id="auctionBidsBody">
                 <tr th:each="b : ${bids}">
                     <td style="font-weight:700;" th:text="${b.bidderName}"></td>
                     <td style="font-weight:900;color:var(--red);" th:text="${#numbers.formatDecimal(b.amount, 0, 'POINT', 0, 'COMMA')} + 'đ'"></td>

@@ -17,7 +17,7 @@
 
     <div class="card" style="max-width:740px;">
         <p class="text-muted">Yêu cầu sẽ có trạng thái mặc định <strong>Chờ duyệt</strong>. Khi Admin phê duyệt, truyện sẽ tự động xuất hiện trên sàn giao dịch.</p>
-        <form th:action="@{/seller/sell-requests/new}" method="post">
+        <form th:action="@{/seller/sell-requests/new}" method="post" enctype="multipart/form-data">
             <div class="form-group">
                 <label class="form-label">Tên truyện tranh *</label>
                 <input type="text" name="title" class="form-control" required>
@@ -63,8 +63,19 @@
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label">Đường dẫn ảnh bìa (tùy chọn)</label>
-                <input type="text" name="image" class="form-control" placeholder="/assets/create-comics/comic-1.jpg hoặc URL ảnh">
+                <label class="form-label">Ảnh bìa truyện (tải ảnh lên hoặc nhập URL)</label>
+                <div class="upload-box">
+                    <div class="upload-preview-wrap">
+                        <img id="coverPreviewImg" class="upload-preview-img" src="/assets/create-comics/comic-1.jpg" alt="Xem trước ảnh bìa">
+                    </div>
+                    <div style="flex:1;min-width:220px;">
+                        <input type="file" name="imageFile" id="coverFileInput" class="form-control mb-2"
+                               accept="image/png,image/jpeg,image/webp">
+                        <input type="text" name="image" id="coverUrlInput" class="form-control"
+                               placeholder="Hoặc dán URL / đường dẫn ảnh (VD: /assets/create-comics/comic-1.jpg)">
+                        <small class="text-muted">Hỗ trợ JPG, PNG, WEBP tối đa 5MB. Nếu chọn file tải lên sẽ ưu tiên dùng file.</small>
+                    </div>
+                </div>
             </div>
             <div class="form-group">
                 <label class="form-label">Mô tả chi tiết</label>

@@ -6,11 +6,13 @@ import com.comicbook.model.enums.OrderStatus;
 import com.comicbook.security.CustomUserDetails;
 import com.comicbook.service.AuctionService;
 import com.comicbook.service.ComicService;
+import com.comicbook.service.FileStorageService;
 import com.comicbook.service.OrderService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
@@ -23,13 +25,16 @@ public class SellerHubController {
     private final ComicService comicService;
     private final OrderService orderService;
     private final AuctionService auctionService;
+    private final FileStorageService fileStorageService;
 
     public SellerHubController(ComicService comicService,
                                OrderService orderService,
-                               AuctionService auctionService) {
+                               AuctionService auctionService,
+                               FileStorageService fileStorageService) {
         this.comicService = comicService;
         this.orderService = orderService;
         this.auctionService = auctionService;
+        this.fileStorageService = fileStorageService;
     }
 
     @GetMapping
@@ -85,11 +90,16 @@ public class SellerHubController {
                                     @RequestParam(required = false) String edition,
                                     @RequestParam(required = false) String publisher,
                                     @RequestParam(required = false) String image,
+                                    @RequestParam(required = false) MultipartFile imageFile,
                                     @RequestParam(required = false) String description,
                                     RedirectAttributes ra) {
         try {
+            String resolvedImage = image;
+            if (imageFile != null && !imageFile.isEmpty()) {
+                resolvedImage = fileStorageService.storeComicImage(imageFile);
+            }
             comicService.createSellRequest(principal.getUserId(), title, author, price, description,
-                    genre, conditionName, edition, publisher, stock, image);
+                    genre, conditionName, edition, publisher, stock, resolvedImage);
             ra.addFlashAttribute("successMessage", "Đã gửi yêu cầu đăng bán truyện! Trạng thái mặc định: Chờ duyệt.");
             return "redirect:/seller/listings";
         } catch (Exception e) {

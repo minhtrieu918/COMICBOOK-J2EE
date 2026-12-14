@@ -161,8 +161,37 @@ public class OrderService {
             throw new SecurityException("Bạn không có quyền cập nhật trạng thái đơn hàng này.");
         }
         OrderStatus oldStatus = order.getStatus();
+        if (oldStatus == newStatus) {
+            return;
+        }
+        if (oldStatus == OrderStatus.DELIVERED || oldStatus == OrderStatus.CANCELLED) {
+            throw new IllegalStateException("Đơn hàng đã ở trạng thái cuối (" + oldStatus.getLabel() + "), không thể cập nhật thêm.");
+        }
         order.setStatus(newStatus);
         orderRepository.save(order);
+
+        if (newStatus == OrderStatus.CANCELLED) {
+            if (order.getAuctionId() == null && order.getComicId() != null) {
+                comicRepository.findByIdForUpdate(order.getComicId()).ifPresent(comic -> {
+                    comic.setStock(comic.getStock() + order.getQuantity());
+                    if ("unavailable".equals(comic.getStatus()) && comic.getAuctionId() == null && comic.getStock() > 0) {
+                        comic.setStatus("active");
+                    }
+                    comicRepository.save(comic);
+                });
+            }
+            if ("Ví ComicBook".equalsIgnoreCase(order.getPaymentMethod())
+                    && order.getAuctionId() == null
+                    && order.getTotalPrice() != null
+                    && order.getTotalPrice().compareTo(BigDecimal.ZERO) > 0) {
+                Wallet buyerWallet = walletRepository.findByUserIdForUpdate(order.getBuyerId())
+                        .orElseGet(() -> walletRepository.save(new Wallet(order.getBuyerId())));
+                buyerWallet.setBalance(buyerWallet.getBalance().add(order.getTotalPrice()));
+                walletRepository.save(buyerWallet);
+                walletService.recordTransaction(order.getBuyerId(), "ADD", order.getTotalPrice(),
+                        "Hoàn tiền do hủy đơn hàng #" + order.getShortId(), order.getId(), null);
+            }
+        }
 
         // Khi đơn hàng chuyển sang Đã giao lần đầu -> cộng doanh thu sau phí sàn 15% cho Seller (nếu chưa cộng)
         if (newStatus == OrderStatus.DELIVERED && oldStatus != OrderStatus.DELIVERED

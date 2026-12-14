@@ -3,14 +3,18 @@ package com.comicbook;
 import com.comicbook.model.Auction;
 import com.comicbook.model.Comic;
 import com.comicbook.model.User;
+import com.comicbook.model.Wallet;
 import com.comicbook.model.enums.AuctionStatus;
+import com.comicbook.model.enums.OrderStatus;
 import com.comicbook.repository.AuctionRepository;
 import com.comicbook.repository.ComicRepository;
 import com.comicbook.repository.UserRepository;
+import com.comicbook.repository.WalletRepository;
 import com.comicbook.security.PasswordValidator;
 import com.comicbook.service.AuctionService;
 import com.comicbook.service.CartService;
 import com.comicbook.service.OrderService;
+import com.comicbook.service.WalletService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -23,6 +27,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -40,6 +45,8 @@ class ComicBookApplicationTests {
     @Autowired private UserRepository userRepository;
     @Autowired private OrderService orderService;
     @Autowired private AuctionService auctionService;
+    @Autowired private WalletService walletService;
+    @Autowired private WalletRepository walletRepository;
 
     @Test
     void contextLoadsAndSeedsComzoneDataset() {
@@ -103,5 +110,55 @@ class ComicBookApplicationTests {
         Auction updated = auctionRepository.findById(activeAuction.getId()).orElseThrow();
         assertThat(updated.getCurrentBid()).isEqualByComparingTo(nextBid);
         assertThat(updated.getHighestBidderUid()).isEqualTo(buyer.getId());
+    }
+
+    @Test
+    void walletWithdrawHoldsBalanceAndOrderCancelRefunds() {
+        User buyer = userRepository.findByEmailIgnoreCase("buyer@comicbook.vn").orElseThrow();
+        Wallet wallet = walletService.getOrCreateWallet(buyer.getId());
+        wallet.setWithdrawableBalance(wallet.getWithdrawableBalance().add(BigDecimal.valueOf(50000)));
+        walletRepository.save(wallet);
+
+        BigDecimal balanceBefore = wallet.getBalance();
+        walletService.createWalletRequest(buyer.getId(), "withdraw", BigDecimal.valueOf(50000), "Bank", "VCB 123456");
+        Wallet heldWallet = walletService.getOrCreateWallet(buyer.getId());
+        assertThat(heldWallet.getBalance()).isEqualByComparingTo(balanceBefore.subtract(BigDecimal.valueOf(50000)));
+        assertThat(heldWallet.getHeldBalance()).isGreaterThanOrEqualTo(BigDecimal.valueOf(50000));
+
+        var req = walletService.getUserRequests(buyer.getId()).get(0);
+        walletService.reviewWalletRequest(req.getId(), buyer.getId(), false);
+        Wallet restored = walletService.getOrCreateWallet(buyer.getId());
+        assertThat(restored.getBalance()).isEqualByComparingTo(balanceBefore);
+
+        Comic comic = comicRepository.findByStatusAndDeletedFalseOrderByCreatedAtDesc("active")
+                .stream().filter(c -> c.getStock() >= 1).findFirst().orElseThrow();
+        int stockBefore = comic.getStock();
+        BigDecimal buyerBalBefore = restored.getBalance();
+        var orders = orderService.checkoutCart(buyer, List.of(new CartService.CartItem(comic, 1)),
+                "456 Nguyễn Huệ, Q.1", "0901000004", "Ví ComicBook");
+        var order = orders.get(0);
+
+        orderService.updateOrderStatus(order.getId(), OrderStatus.CANCELLED, buyer.getId(), true);
+        assertThat(comicRepository.findById(comic.getId()).orElseThrow().getStock()).isEqualTo(stockBefore);
+        assertThat(walletService.getOrCreateWallet(buyer.getId()).getBalance()).isEqualByComparingTo(buyerBalBefore);
+        assertThatThrownBy(() -> orderService.updateOrderStatus(order.getId(), OrderStatus.SHIPPING, buyer.getId(), true))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @WithUserDetails("buyer@comicbook.vn")
+    void paginationAndApiEndpointsRespondCleanly() throws Exception {
+        mockMvc.perform(get("/comics").param("page", "0").param("size", "16"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/notifications/unread-count"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").exists());
+
+        Auction activeAuction = auctionRepository.findAll().stream()
+                .filter(a -> a.getStatus() == AuctionStatus.ACTIVE)
+                .findFirst().orElseThrow();
+        mockMvc.perform(get("/api/auctions/" + activeAuction.getId() + "/state"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentBid").exists());
     }
 }

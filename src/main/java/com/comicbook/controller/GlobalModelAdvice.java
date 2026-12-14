@@ -45,6 +45,7 @@ public class GlobalModelAdvice {
 
     @ModelAttribute("currentPath")
     public String currentPath(HttpServletRequest request) {
-        return request.getRequestURI();
+        String uri = request != null ? request.getRequestURI() : "";
+        return uri != null ? uri : "";
     }
 }
