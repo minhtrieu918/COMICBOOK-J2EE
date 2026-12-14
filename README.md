@@ -1,100 +1,124 @@
 # ComicBook J2EE — Sàn Mua Bán, Đấu Giá & Trao Đổi Truyện Tranh
 
-Dự án Web Application Java **J2EE / Spring Boot 3**: **Spring Boot 3.4 + Thymeleaf + Spring Data JPA (Hibernate) + Spring Security 6 + MySQL / H2**.
+Ứng dụng Web **Java J2EE / Spring Boot 3** xây dựng sàn giao dịch truyện tranh sưu tầm với các phân hệ mua bán trực tiếp, đấu giá theo thời gian thực, trao đổi ngang hàng, ví điện tử nội bộ, chat 1-1 và hệ thống quản trị đa vai trò.
 
-## Công nghệ sử dụng
+---
 
-- **Ngôn ngữ & Runtime:** Java 21 (JDK 21 LTS)
-- **Framework:** Spring Boot 3.4.3 (Spring Web MVC, Spring Data JPA, Spring Security 6, Bean Validation, Scheduling)
-- **Giao diện (View):** Thymeleaf + Spring Security Extras + CSS Manga Mart Responsive (tái sử dụng toàn bộ 142+ ảnh bìa truyện từ dataset ComZone)
-- **Cơ sở dữ liệu:**
-  - **Mặc định (Zero-config Demo):** H2 Embedded (`./data/comicbook_db`, có sẵn H2 Console tại `/h2-console`)
-  - **MySQL 8 (Profile `mysql`):** Kết nối MySQL qua `application-mysql.yml` + script khởi tạo tại `src/main/resources/db/mysql_init.sql`
-- **Build tool:** Apache Maven (`pom.xml`)
+## Kiến trúc & Công nghệ
 
-## Các phân hệ chức năng đã triển khai (11 Module)
+| Thành phần | Công nghệ / Chi tiết |
+| --- | --- |
+| **Ngôn ngữ & Runtime** | Java 21 (JDK 21 LTS) |
+| **Core Framework** | Spring Boot 3.4.3 (`spring-boot-starter-web`, `data-jpa`, `security`, `validation`, `thymeleaf`) |
+| **Giao diện (View & Client)** | Thymeleaf + `thymeleaf-extras-springsecurity6` + Vanilla CSS (`manga-mart.css` Responsive) + Vanilla JS (`app.js` AJAX polling, Toast, Countdown, Image Preview) |
+| **Cơ sở dữ liệu** | **H2 Embedded** mặc định (`./data/comicbook_db`, `MODE=MySQL`, Hibernate `ddl-auto: update`) hoặc **MySQL 8** (`spring.profiles.active=mysql`) |
+| **Bảo mật** | Spring Security 6 (`BCryptPasswordEncoder`, CSRF protection với meta header cho `fetch`, RBAC 4 vai trò) |
+| **Build & CI** | Apache Maven (`pom.xml`) + GitHub Actions (`.github/workflows/maven-ci.yml` chạy JDK 21 Temurin trên Node 24 actions) |
 
-1. **Xác thực & Phân quyền (Spring Security 6 + BCrypt):**
-   - Đăng ký tài khoản với mật khẩu mạnh (≥ 8 ký tự, chữ hoa, chữ thường, số, ký tự đặc biệt), tự động tạo Ví ComicBook.
-   - Đăng nhập bằng Email hoặc Số điện thoại.
-   - Quên mật khẩu qua mã OTP 6 số có thời hạn 120 giây.
-   - 4 vai trò phân quyền: `CUSTOMER`, `SELLER`, `MODERATOR`, `ADMIN`.
-2. **Danh mục truyện & Yêu thích (`CatalogController`):**
-   - Tự động nạp 116 đầu truyện thật từ `comzone_public_seed.json`, lọc theo từ khóa, thể loại, tình trạng, sắp xếp theo giá/tên/tồn kho.
-   - Chi tiết truyện, lưu danh sách yêu thích (`saved_comics`).
-3. **Giỏ hàng & Thanh toán (`CartOrderController`, `OrderService`):**
-   - Giỏ hàng đa sản phẩm lưu theo `HttpSession`.
-   - Thanh toán bằng **Ví ComicBook**, COD hoặc Chuyển khoản; sử dụng `@Transactional` + `PESSIMISTIC_WRITE` lock trừ tồn kho nguyên tử.
-   - Phân loại đơn tự động (`Hiếm`, `Bán chạy`, `Bình thường`, `Đấu giá`) và theo dõi tiến trình 4 bước trạng thái đơn hàng.
-4. **Đấu giá truyện tranh (`AuctionController`, `AuctionService`):**
-   - Đặt cọc qua Ví ComicBook (chuyển từ số dư khả dụng sang số dư tạm giữ `heldBalance`).
-   - Ra giá có kiểm tra bước giá, Mua ngay (`buyNowPrice`), thông báo khi bị vượt giá (`AUCTION_OUTBID`).
-   - Người thắng thanh toán khấu trừ tiền cọc, tự động tạo đơn hàng và cộng tiền cho Seller.
-   - Cron `@Scheduled` mỗi 60 giây tự động mở phiên `UPCOMING`, kết thúc phiên hết giờ, hoàn cọc người thua hoặc tịch thu cọc nếu quá hạn thanh toán.
-5. **Trao đổi truyện tranh (`ExchangeController`):**
-   - Đăng bài trao đổi, gửi đề nghị trao đổi, chủ bài đăng chấp nhận/từ chối.
-6. **Ví điện tử & Lịch sử giao dịch (`WalletService`):**
-   - Quản lý 3 loại số dư (`balance`, `heldBalance`, `withdrawableBalance`), gửi yêu cầu nạp/rút và xem lịch sử biến động số dư.
-7. **Chat 1-1 (`ChatService`):**
-   - Khởi tạo hội thoại trực tiếp từ trang chi tiết truyện hoặc trang Shop Seller, gửi/nhận tin nhắn.
-8. **Thông báo (`NotificationService`):**
-   - Badge số thông báo chưa đọc trên thanh điều hướng, đánh dấu đã đọc từng mục hoặc toàn bộ.
-9. **Hồ sơ cá nhân & Trang Shop Seller (`WalletChatProfileController`):**
-   - Cập nhật hồ sơ, nộp hồ sơ đăng ký mở Shop Seller, xem trang shop công khai, theo dõi (`follow`) và gửi đánh giá (`seller_feedback`).
-10. **Seller Hub (`/seller/**`):**
-    - Dashboard doanh thu các đơn `Đã giao` (tự động tính phí sàn **15%** và thực nhận).
-    - Quản lý kho truyện (sửa giá, tồn kho, ẩn/hiện), gửi yêu cầu bán truyện mới (`Chờ duyệt`), cập nhật trạng thái đơn hàng của shop, tạo yêu cầu mở phiên đấu giá.
-11. **Admin & Moderator Hub (`/admin/**`):**
-    - Dashboard thống kê KPI & Audit Log.
-    - Duyệt yêu cầu bán truyện (atomically tạo `Comic` mới), duyệt yêu cầu mở phiên đấu giá & chỉnh cấu hình đấu giá, duyệt nạp/rút ví, duyệt đăng ký Seller, duyệt đánh giá shop.
-    - Quản lý toàn bộ đơn hàng, quản lý người dùng (đổi quyền, đặt lại mật khẩu mạnh có ghi `admin_audit_logs`), quản lý danh mục cấu hình (Thể loại, Tình trạng, Phiên bản, Phụ kiện — hỗ trợ soft delete).
+---
+
+## Cấu trúc mã nguồn
+
+```text
+src/main/java/com/comicbook/
+├── config/          # ComzoneDataSeeder (nạp 116+ truyện mẫu), WebMvcConfig (/uploads/**)
+├── controller/      # MVC Controllers + GlobalModelAdvice + ApiController (/api/**)
+├── model/           # JPA Entities (Comic, ComicOrder, Auction, Wallet, ChatRoom, ...)
+│   └── enums/       # AuctionStatus, CatalogCategory, OrderStatus, UserRole
+├── repository/      # Spring Data JPA Repositories (hỗ trợ @Lock(PESSIMISTIC_WRITE))
+├── security/        # SecurityConfig, CustomUserDetails, CustomUserDetailsService, PasswordValidator
+└── service/         # Business Logic, @Transactional, @Scheduled & FileStorageService
+
+src/main/resources/
+├── static/
+│   ├── assets/      # 142+ ảnh bìa truyện ComZone & create-comics
+│   ├── css/         # manga-mart.css (Manga Mart theme + responsive breakpoints)
+│   └── js/          # app.js (AJAX cart, auction countdown/polling, chat polling, upload preview, toast)
+├── templates/       # Thymeleaf views (catalog, auctions, exchange, orders, wallet, chat, seller, admin, fragments)
+├── db/mysql_init.sql
+├── application.yml
+└── application-mysql.yml
+```
+
+---
+
+## Chi tiết kỹ thuật các phân hệ
+
+### 1. Xác thực & Phân quyền (`SecurityConfig`, `AuthService`)
+- **4 vai trò:** `CUSTOMER`, `SELLER`, `MODERATOR`, `ADMIN` (phân quyền URL tại `SecurityConfig` và `@EnableMethodSecurity`).
+- **Mật khẩu & Đăng nhập:** Mã hóa BCrypt; chính sách mật khẩu mạnh (`PasswordValidator`: tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, chữ số, ký tự đặc biệt); đăng nhập bằng Email hoặc Số điện thoại.
+- **Khôi phục mật khẩu:** Sinh mã OTP 6 chữ số (`SecureRandom`), thời hạn 120 giây (`PasswordResetToken`).
+
+### 2. Danh mục truyện, Phân trang & Giỏ hàng (`CatalogController`, `CartService`, `OrderService`)
+- **Catalog & Pagination:** `ComzoneDataSeeder` tự động nạp dữ liệu mẫu khi khởi động (`comicbook.seed-on-startup: true`). Hỗ trợ lọc từ khóa, thể loại, tình trạng, sắp xếp và phân trang (`/comics?page=0&size=16`).
+- **Giỏ hàng & Đồng bộ DB:** Lưu theo `HttpSession` nhưng tự động đồng bộ lại giá bán mới nhất và `stock` từ DB (`CartService.syncCart`) khi mở `/cart`, `/checkout` hoặc cập nhật số lượng; chặn open redirect tại `/cart/add`.
+- **Thanh toán nguyên tử (`OrderService.checkoutCart`):** Sử dụng `@Transactional` kết hợp khóa bi quan `PESSIMISTIC_WRITE` (`findByIdForUpdate`) trên từng `Comic` và `Wallet` để tránh race condition khi trừ tồn kho và trừ số dư ví.
+- **Quản lý trạng thái đơn (`OrderService.updateOrderStatus`):**
+  - Chặn chuyển trạng thái khi đơn đã ở trạng thái cuối (`DELIVERED` hoặc `CANCELLED`) để tránh cộng trùng doanh thu.
+  - Khi hủy đơn (`CANCELLED`), tự động hoàn lại `Comic.stock` và hoàn tiền về Ví ComicBook nếu thanh toán qua ví.
+  - Khi đơn chuyển sang `DELIVERED`, tự động khấu trừ phí sàn (`comicbook.platform-fee-percent: 15`) và cộng doanh thu ròng vào `balance` + `withdrawableBalance` của Seller.
+
+### 3. Đấu giá & Đồng bộ thời gian thực (`AuctionService`, `ApiController`)
+- **Đặt cọc & Ra giá:** Người tham gia phải đặt cọc qua Ví ComicBook (chuyển từ `balance` sang `heldBalance`), khóa dòng phiên đấu giá bằng `PESSIMISTIC_WRITE` khi đặt giá, kiểm tra bước giá tối thiểu và hỗ trợ `buyNowPrice`.
+- **Thanh toán sau thắng phiên (`payAuction`):** Khấu trừ tiền cọc (hoàn phần dư nếu cọc > giá thắng), tính phí sàn `15%`, cộng doanh thu ròng cho Seller, tăng `soldCount` và trừ 1 cuốn tồn kho.
+- **Cron tự động (`@Scheduled(fixedRate = 60000, initialDelay = 15000)`):** Kích hoạt phiên `UPCOMING`, chốt phiên `ACTIVE` hết hạn (lock `findByIdForUpdate` từng phiên, hoàn cọc người thua), và tịch thu cọc về Seller nếu quá `paymentDeadline`.
+- **Client Real-time:** Đồng hồ đếm ngược JS (`data-countdown-end`) kết hợp polling `GET /api/auctions/{id}/state` mỗi 5 giây để cập nhật giá hiện tại, người dẫn đầu và lịch sử đặt giá không cần tải lại trang.
+
+### 4. Ví điện tử (`WalletService`)
+- Quản lý 3 trạng thái số dư trên entity `Wallet`: `balance` (khả dụng), `heldBalance` (đang tạm giữ cho đấu giá / lệnh rút chờ duyệt), và `withdrawableBalance` (doanh thu có thể rút).
+- **Lệnh rút tiền (`withdraw`):** Trừ đồng thời `balance` + `withdrawableBalance` và chuyển sang `heldBalance` ngay khi tạo yêu cầu để ngăn double-spend; hoàn lại đủ số dư nếu Admin từ chối.
+
+### 5. Upload ảnh, Chat 1-1 & Thông báo (`FileStorageService`, `WebMvcConfig`, `ApiController`)
+- **Upload ảnh bìa (`SellerHubController`):** Hỗ trợ upload trực tiếp tệp `JPG`, `JPEG`, `PNG`, `WEBP` (tối đa 5MB) lưu vào `./uploads/comics/` (phục vụ qua `/uploads/**`) kèm xem trước ảnh trực tiếp trên trình duyệt, hoặc nhập URL ảnh.
+- **API AJAX nhẹ (`ApiController`):**
+  - `POST /api/cart/add` — Thêm vào giỏ hàng không reload trang, cập nhật badge và hiện Toast.
+  - `GET /api/notifications/unread-count` — Polling cập nhật badge thông báo chưa đọc mỗi 20 giây.
+  - `GET/POST /api/chat/{roomId}/messages` — Gửi và nhận tin nhắn 1-1 mượt mà trong phòng chat.
+  - `GET /api/auctions/{id}/state` — Trả JSON trạng thái phiên đấu giá và 20 lượt đặt giá gần nhất.
+
+---
 
 ## Tài khoản Demo (tự động tạo khi khởi chạy)
 
 | Vai trò | Email | Mật khẩu | Ghi chú |
 | --- | --- | --- | --- |
 | **Admin** | `admin@comicbook.vn` | `Admin@123` | Toàn quyền hệ thống, cấu hình & Audit Log |
-| **Moderator** | `mod@comicbook.vn` | `Mod@1234` | Duyệt tin, đấu giá, ví, đánh giá |
+| **Moderator** | `mod@comicbook.vn` | `Mod@1234` | Duyệt tin bán, đấu giá, ví, đánh giá shop |
 | **Seller** | `seller@comicbook.vn` | `Seller@123` | Chủ Shop Manga Sài Gòn, có sẵn kho truyện |
 | **Customer** | `buyer@comicbook.vn` | `Buyer@123` | Ví có sẵn **5.000.000đ** để test mua & đấu giá |
 
-## Hướng dẫn chạy dự án
+---
 
-### Cách 1: Chạy nhanh với H2 Database (không cần cài MySQL)
+## Hướng dẫn cài đặt & chạy dự án
 
-Trên Windows, chỉ cần chạy script có sẵn trong thư mục gốc:
+### Yêu cầu môi trường
+- **JDK 21** (đặt biến môi trường `JAVA_HOME`)
+- **Apache Maven 3.9+** (`mvn` trong `PATH`, hoặc đặt trong `%USERPROFILE%\.j2ee-tools\` khi dùng `run-j2ee.cmd`)
+- *(Tùy chọn)* **MySQL 8** nếu chạy profile `mysql`
 
+### Cách 1: Chạy nhanh với H2 Database (Zero-config)
+
+Trên Windows:
 ```cmd
 .\run-j2ee.cmd
 ```
-
-Hoặc bằng Maven trực tiếp (khi đã có JDK 21 & Maven trong PATH):
-
+Hoặc dùng Maven trực tiếp:
 ```bash
 mvn spring-boot:run
 ```
-
-Truy cập ứng dụng tại: **http://localhost:8080**  
-Truy cập H2 Database Console tại: **http://localhost:8080/h2-console** (JDBC URL: `jdbc:h2:file:./data/comicbook_db`, User: `sa`, Password để trống).
+- Ứng dụng: `http://localhost:8080`
+- H2 Console: `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:file:./data/comicbook_db`, User: `sa`, Password để trống)
 
 ### Cách 2: Chạy với MySQL 8
-
-1. Khởi động MySQL Server và (tùy chọn) chạy file [`src/main/resources/db/mysql_init.sql`](src/main/resources/db/mysql_init.sql).
-2. Cấu hình thông tin đăng nhập MySQL qua biến môi trường (`MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DB`) hoặc chỉnh trực tiếp tại [`src/main/resources/application-mysql.yml`](src/main/resources/application-mysql.yml).
+1. Khởi động MySQL Server và chạy script khởi tạo (tùy chọn) tại [`src/main/resources/db/mysql_init.sql`](src/main/resources/db/mysql_init.sql).
+2. Cấu hình biến môi trường `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DB` hoặc chỉnh tại [`src/main/resources/application-mysql.yml`](src/main/resources/application-mysql.yml).
 3. Chạy ứng dụng với profile `mysql`:
-
-```cmd
-.\run-j2ee.cmd mysql
-```
-
-hoặc:
-
 ```bash
 mvn spring-boot:run -Dspring-boot.run.profiles=mysql
 ```
 
-## Chạy kiểm thử tự động (JUnit 5 + Spring Boot Test)
-
+### Chạy kiểm thử tự động (JUnit 5 + MockMvc)
 ```bash
 mvn test
 ```
+Bộ test tại [`ComicBookApplicationTests.java`](src/test/java/com/comicbook/ComicBookApplicationTests.java) kiểm tra: nạp seed ComZone, chính sách mật khẩu, render các trang Public/Admin/Seller, transaction đặt hàng & đấu giá, giữ tiền rút ví/hủy đơn hoàn tồn kho, phân trang và các REST API `/api/**`.
