@@ -2,6 +2,53 @@
 
 Ứng dụng Web **Java J2EE / Spring Boot 3** xây dựng sàn giao dịch truyện tranh sưu tầm với các phân hệ mua bán trực tiếp, đấu giá theo thời gian thực, trao đổi ngang hàng, ví điện tử nội bộ, chat 1-1 và hệ thống quản trị đa vai trò.
 
+> **Thông tin đồ án cuối kỳ** *(cập nhật trước khi nộp báo cáo)*
+> - **Môn học:** Phát triển ứng dụng J2EE / Lập trình Java Web
+> - **Giảng viên hướng dẫn:** `<Họ tên GVHD>`
+> - **Sinh viên thực hiện:** `<Họ tên - MSSV>`
+
+---
+
+## Sơ đồ kiến trúc hệ thống
+
+```mermaid
+flowchart LR
+    Client["Trình duyệt (Thymeleaf + CSS + app.js)"] --> Security["Spring Security 6 (RBAC + CSRF)"]
+    Security --> MVC["MVC Controllers & ApiController (/api/**)"]
+    MVC --> Service["Service Layer (@Transactional, @Scheduled)"]
+    Service --> Repo["Spring Data JPA (PESSIMISTIC_WRITE)"]
+    Repo --> DB[("H2 Embedded / MySQL 8")]
+    MVC --> Storage["FileStorageService (./uploads/comics)"]
+```
+
+---
+
+## Giao diện hệ thống (Screenshots)
+
+### 1. Mua sắm & Kho truyện
+| Trang chủ & Danh mục truyện (`01_Trang_chu.png`) | Chi tiết truyện & Thêm giỏ hàng (`02_Chi_tiet_truyen.png`) |
+| :---: | :---: |
+| ![Trang chủ ComicBook J2EE](image/01_Trang_chu.png) | ![Chi tiết truyện](image/02_Chi_tiet_truyen.png) |
+| *Hero banner, phiên đấu giá nổi bật, bộ lọc thể loại/tình trạng/sắp xếp và lưới truyện phân trang.* | *Thông tin chi tiết ấn bản, tồn kho, shop người bán, nút lưu yêu thích & chat trực tiếp.* |
+
+### 2. Đấu giá trực tuyến & Đặt cọc
+| Sàn đấu giá trực tiếp (`03_Dau_gia_truc_tiep.png`) | Chi tiết phiên đấu giá & Đặt cọc (`04_Chi_tiet_dau_gia_dat_coc.png`) |
+| :---: | :---: |
+| ![Sàn đấu giá trực tiếp](image/03_Dau_gia_truc_tiep.png) | ![Chi tiết đấu giá và đặt cọc](image/04_Chi_tiet_dau_gia_dat_coc.png) |
+| *Danh sách các phiên đấu giá đang diễn ra, giá hiện tại và số lượt đặt giá.* | *Đặt cọc qua Ví ComicBook (`heldBalance`), đồng hồ đếm ngược, ra giá theo bước giá & lịch sử bid.* |
+
+### 3. Giỏ hàng & Ví điện tử ComicBook
+| Giỏ hàng (`05_Gio_hang.png`) | Ví ComicBook & Lịch sử giao dịch (`06_Vi_ComicBook.png`) |
+| :---: | :---: |
+| ![Giỏ hàng ComicBook](image/05_Gio_hang.png) | ![Ví ComicBook](image/06_Vi_ComicBook.png) |
+| *Đồng bộ giá/tồn kho từ CSDL, cập nhật số lượng và tiến tới thanh toán nguyên tử.* | *Quản lý 3 loại số dư (`Khả dụng`, `Tạm giữ`, `Có thể rút`), nạp/rút và nhật ký biến động.* |
+
+### 4. Phân hệ Seller Hub & Admin Dashboard
+| Seller Hub (`07_Seller_Dashboard.png`) | Admin & Moderator Dashboard (`08_Admin_Dashboard.png`) |
+| :---: | :---: |
+| ![Seller Dashboard](image/07_Seller_Dashboard.png) | ![Admin Dashboard](image/08_Admin_Dashboard.png) |
+| *Thống kê doanh thu ròng sau phí sàn 15%, quản lý kho truyện, đơn hàng và phiên đấu giá.* | *Tổng quan KPI toàn sàn, duyệt yêu cầu bán/đấu giá/ví, quản lý người dùng & Audit Log.* |
+
 ---
 
 ## Kiến trúc & Công nghệ
@@ -122,3 +169,27 @@ mvn spring-boot:run -Dspring-boot.run.profiles=mysql
 mvn test
 ```
 Bộ test tại [`ComicBookApplicationTests.java`](src/test/java/com/comicbook/ComicBookApplicationTests.java) kiểm tra: nạp seed ComZone, chính sách mật khẩu, render các trang Public/Admin/Seller, transaction đặt hàng & đấu giá, giữ tiền rút ví/hủy đơn hoàn tồn kho, phân trang và các REST API `/api/**`.
+
+---
+
+## Tổng hợp Endpoint & Mô hình dữ liệu (Tham chiếu báo cáo)
+
+### Các nhóm Route chính
+| Phân hệ | Controller | Đường dẫn tiêu biểu | Quyền truy cập |
+| --- | --- | --- | --- |
+| **Xác thực** | `AuthController` | `/auth/login`, `/auth/register`, `/auth/forgot-password` | Public |
+| **Kho truyện & Yêu thích** | `CatalogController` | `/`, `/comics`, `/comics/{id}`, `/comics/{id}/save`, `/saved` | Public (`/saved` cần đăng nhập) |
+| **Giỏ hàng & Đơn hàng** | `CartOrderController` | `/cart`, `/checkout`, `/orders`, `/orders/{id}` | Đã đăng nhập |
+| **Đấu giá** | `AuctionController` | `/auctions`, `/auctions/{id}`, `/auctions/{id}/deposit`, `/bid`, `/buy-now`, `/pay` | Xem Public, thao tác cần đăng nhập |
+| **Trao đổi** | `ExchangeController` | `/exchange`, `/exchange/create`, `/exchange/{id}`, `/exchange/requests` | Xem Public, tạo/đề nghị cần đăng nhập |
+| **Ví, Chat, Thông báo, Hồ sơ** | `WalletChatProfileController` | `/wallet`, `/chat`, `/chat/{roomId}`, `/notifications`, `/profile`, `/sellers/{uid}` | Đã đăng nhập (`/sellers/{uid}` Public) |
+| **Seller Hub** | `SellerHubController` | `/seller`, `/seller/listings`, `/seller/sell-requests/new`, `/seller/orders`, `/seller/auctions` | `SELLER`, `ADMIN` |
+| **Admin & Moderator Hub** | `AdminHubController` | `/admin`, `/admin/sell-requests`, `/admin/orders`, `/admin/auctions`, `/admin/moderation`, `/admin/users`, `/admin/catalog` | `MODERATOR`, `ADMIN` (`users/catalog/audit-logs` chỉ `ADMIN`) |
+| **REST / AJAX API** | `ApiController` | `POST /api/cart/add`, `GET /api/notifications/unread-count`, `GET /api/auctions/{id}/state`, `GET/POST /api/chat/{roomId}/messages` | `/api/auctions/*` Public, còn lại cần đăng nhập |
+
+### Các bảng / Entity chính trong CSDL
+- **Người dùng & Shop:** `User` (`users`), `PasswordResetToken`, `SellerProfile`, `SellerRegistrationRequest`, `SellerFollow`, `SellerFeedback`
+- **Sản phẩm & Danh mục:** `Comic`, `SellRequest`, `SavedComic`, `CatalogOption` (`GENRE`, `CONDITION`, `EDITION`, `MERCHANDISE`)
+- **Giao dịch & Ví:** `ComicOrder`, `Wallet`, `WalletRequest`, `WalletTransaction`
+- **Đấu giá:** `Auction`, `AuctionConfig`, `AuctionDeposit`, `AuctionBid`, `AuctionRequest`
+- **Cộng đồng & Hệ thống:** `ExchangePost`, `ExchangeRequest`, `ChatRoom`, `ChatMessage`, `Notification`, `AdminAuditLog`
